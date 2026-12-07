@@ -1,0 +1,4 @@
+.idea/
+__pycache__/
+*.pyc
+GFM_load_system_plots/
