@@ -10,9 +10,20 @@ We use a system of that project, an island formed by a **grid-forming load**, to
 - importing and exporting user blocks as `.vgblock` archives;
 - reading a block through its properties: parameters, equations and initialization;
 - passing signals between devices;
-- creating events, running RMS simulations and plotting the results.
+- creating events, running RMS simulations and plotting the results;
+- running a small-signal study and confirming one of its modes in the time domain.
 
-<!-- TODO: add the official GridForLoads funding acknowledgement and logos here. -->
+The webinar is organised by **eRoots Analytics** and **CITCEA-UPC**, partners of the GridForLoads project.
+
+<p align="center">
+  <img src="pics/Grid_for_loads_logo.webp" alt="GridForLoads" height="80">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="pics/CITCEA_logo.jpg" alt="CITCEA-UPC" height="80">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="pics/eRoots_logo.png" alt="eRoots Analytics" height="80">
+</p>
+
+<!-- TODO: add the official GridForLoads funding acknowledgement here. -->
 
 ## Start here
 
@@ -29,9 +40,9 @@ Complete VeraGrid documentation: [veragrid.readthedocs.io](https://veragrid.read
 
 | Path | Content |
 |---|---|
-| [system/](system) | The two VeraGrid cases: the starting point of the session and the completed case |
-| [vgblocks/](vgblocks) | The GridForLoads dynamic blocks as `.vgblock` archives |
-| [scripting/](scripting) | The script used inside the VeraGrid **Scripting** tab during the session |
+| [system/](system) | The two VeraGrid cases: `RMS_GFMload_case.veragrid`, the starting point of the session, and `complete_RMS_GFMload_case.veragrid` |
+| [vgblocks/](vgblocks) | The two blocks imported during the session, as `.vgblock` archives |
+| [scripting/](scripting) | An example for the VeraGrid **Scripting** tab: giving a device its model with Python |
 | [GFM_load_system_RMS.py](GFM_load_system_RMS.py) | The same studies run through the VeraGrid Python API |
 | [docs/](docs) | Reference pages |
 | [pics/](pics) | Figures of the guides |
@@ -83,13 +94,13 @@ python3 -c "from VeraGrid.ExecuteVeraGrid import runVeraGrid;runVeraGrid()"
 
 ## Run the case without the user interface
 
-[GFM_load_system_RMS.py](GFM_load_system_RMS.py) opens `system/GFM_load_RMS_complete.veragrid`, solves the power flow, runs the RMS simulation, saves an overview plot in `GFM_load_system_plots/` and prints the modes of the RMS small-signal study.
+[GFM_load_system_RMS.py](GFM_load_system_RMS.py) opens `system/complete_RMS_GFMload_case.veragrid`, solves the power flow, runs the RMS simulation and saves an overview plot in `GFM_load_system_plots/`. It then prints the modes of the RMS small-signal study at `2.95 s`, with the state that participates most in each one, and repeats study and simulation with the event of Step 12 of the practical session.
 
 ```shell
 python3 GFM_load_system_RMS.py
 ```
 
-The settings are at the top of its `main` function: simulated time, time step and whether to run the small-signal study.
+The settings are at the top of its `main` function: simulated time, time step, assessment time and which studies to run.
 
 ## About the model
 

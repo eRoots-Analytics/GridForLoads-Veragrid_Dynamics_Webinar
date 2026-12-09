@@ -1,8 +1,8 @@
 # Block reference and wiring tables
 
-This page lists every GridForLoads block of the case: its archive, ports, parameters and states, and the connections needed to assemble the two converters and the breaker from their component blocks.
+This page lists every GridForLoads block of the case: its source, ports, parameters and states, and the connections needed to assemble the two converters and the breaker from their component blocks.
 
-Use it to check a port during the session, or to rebuild a device from nothing afterwards ([Section 18.2 of the practical session](../RMS_GFM_load_practical_session.md#182-rebuild-a-device-from-its-component-blocks)).
+Use it to check a port during the session, or to rebuild a device from nothing afterwards ([Section 18.2 of the practical session](../RMS_GFM_load_practical_session.md#182-rebuild-a-device-from-its-blocks)).
 
 - [Conventions](#conventions)
 - [Archives](#archives)
@@ -23,15 +23,14 @@ Use it to check a port during the session, or to rebuild a device from nothing a
 
 ## Archives
 
-`vgblocks/device_models` holds one complete model per physical device:
+Two blocks are supplied as `.vgblock` archives in the folder `vgblocks`, because the session imports them:
 
-| Archive | Model | Device type | Inputs | Outputs |
-|---|---|---|---|---|
-| `01_res_complete_converter_rms__aggregated_res.vgblock` | `RES_complete_converter_RMS` | Generator | `res_vm`, `res_va` | `res_p`, `res_q`, `res_tr_w` |
-| `02_gfm_complete_load_rms__grid_forming_load.vgblock` | `GFM_complete_load_RMS` | Load | `gfl_vm`, `gfl_va`, `grid_pll_vm`, `grid_pll_va` | `gfl_p`, `gfl_q`, `breaker_closed_sy` |
-| `03_grid_breaker_rms__s0_external_grid_synchronization_breaker.vgblock` | `Grid_breaker_RMS` | Switch | `brk_vmf`, `brk_vaf`, `brk_vmt`, `brk_vat`, `yi_brk_engagement` | `brk_pf`, `brk_qf`, `brk_pt`, `brk_qt`, `yo_brk_engagement` |
+| Archive | Block | Device type |
+|---|---|---|
+| `RMS_PLL_block.vgblock` | `RMS PLL` | `NoDevice` |
+| `RMS_synchronization_breaker.vgblock` | `RMS breaker switch` | `NoDevice` |
 
-`vgblocks/component_models` holds the fifteen internal blocks, all with device type `NoDevice`. A complete device archive already contains its own copies of them: do not add a component to a device that already has the complete model.
+The other GridForLoads blocks are already placed inside the two cases of the folder `system`. To reuse one elsewhere, export it from its editor page (Section 18.1 of the practical session).
 
 The external source, the two lines, the resistor and the rate limiter of the breaker are not archives. They come from the VeraGrid library:
 
@@ -44,7 +43,7 @@ The external source, the two lines, the resistor and the rate limiter of the bre
 
 ## Shared PLL
 
-`00_rms_pll__shared_gridforloads_component.vgblock` — block `RMS PLL`.
+`RMS_PLL_block.vgblock` — block `RMS PLL`.
 
 | Inputs | Outputs | States |
 |---|---|---|
@@ -64,13 +63,13 @@ Seven blocks. Device type of the complete model: Generator.
 
 | Block | Archive prefix | Inputs | Outputs | States |
 |---|---|---|---|---|
-| `RES RMS electrical plant` | `01_res_rms_electrical_plant` | `res_vm`, `res_va`, `res_tr_th`, `res_tr_w`, `res_cc_ed`, `res_cc_eq` | `res_p`, `res_q`, `res_id`, `res_iq`, `res_md`, `res_mq`, `res_mvm`, `res_mva`, `res_th0`, `res_ed0`, `res_eq0` | `res_id`, `res_iq` |
-| `RMS PLL` | `00_rms_pll` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
-| `RES RMS internal oscillator` | `03_res_rms_internal_oscillator` | `res_th0` | `res_osc_th`, `res_osc_w` | `res_osc_th` |
-| `RES RMS virtual admittance` | `04_res_rms_virtual_admittance` | `res_md`, `res_mq`, `res_osc_w` | `res_va_idr`, `res_va_iqr` | `res_va_idr`, `res_va_iqr` |
-| `RES RMS mode transition` | `05_res_rms_mode_transition` | `res_pll_th`, `res_pll_w`, `res_osc_th`, `res_osc_w`, `res_va_idr`, `res_va_iqr` | `res_tr_th`, `res_tr_w`, `res_tr_idr`, `res_tr_iqr` | — |
-| `RES RMS current limiter` | `06_res_rms_current_limiter` | `res_tr_idr`, `res_tr_iqr` | `res_lim_idl`, `res_lim_iql` | — |
-| `RES RMS current controller` | `07_res_rms_current_controller` | `res_id`, `res_iq`, `res_lim_idl`, `res_lim_iql`, `res_tr_w`, `res_ed0`, `res_eq0` | `res_cc_ed`, `res_cc_eq` | `res_cc_xd`, `res_cc_xq` |
+| `RES RMS electrical plant` | In the cases | `res_vm`, `res_va`, `res_tr_th`, `res_tr_w`, `res_cc_ed`, `res_cc_eq` | `res_p`, `res_q`, `res_id`, `res_iq`, `res_md`, `res_mq`, `res_mvm`, `res_mva`, `res_th0`, `res_ed0`, `res_eq0` | `res_id`, `res_iq` |
+| `RMS PLL` | `RMS_PLL_block.vgblock` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
+| `RES RMS internal oscillator` | In the cases | `res_th0` | `res_osc_th`, `res_osc_w` | `res_osc_th` |
+| `RES RMS virtual admittance` | In the cases | `res_md`, `res_mq`, `res_osc_w` | `res_va_idr`, `res_va_iqr` | `res_va_idr`, `res_va_iqr` |
+| `RES RMS mode transition` | In the cases | `res_pll_th`, `res_pll_w`, `res_osc_th`, `res_osc_w`, `res_va_idr`, `res_va_iqr` | `res_tr_th`, `res_tr_w`, `res_tr_idr`, `res_tr_iqr` | — |
+| `RES RMS current limiter` | In the cases | `res_tr_idr`, `res_tr_iqr` | `res_lim_idl`, `res_lim_iql` | — |
+| `RES RMS current controller` | In the cases | `res_id`, `res_iq`, `res_lim_idl`, `res_lim_iql`, `res_tr_w`, `res_ed0`, `res_eq0` | `res_cc_ed`, `res_cc_eq` | `res_cc_xd`, `res_cc_xq` |
 
 ### Parameters
 
@@ -137,15 +136,15 @@ Nine blocks. Device type of the complete model: Load.
 
 | Block | Archive prefix | Inputs | Outputs | States |
 |---|---|---|---|---|
-| `GFM RMS electrical plant` | `01_gfm_rms_electrical_plant` | `gfl_vm`, `gfl_va`, `gfl_lag_th`, `gfl_lag_w`, `gfl_cc_ed`, `gfl_cc_eq`, `i_dc_load_command_dc` | `gfl_p`, `gfl_q`, `gfl_vdc`, `gfl_pc`, `gfl_md`, `gfl_mq`, `gfl_mvm`, `gfl_mva`, `gfl_igd`, `gfl_igq`, `gfl_icd`, `gfl_icq`, `gfl_th0`, `gfl_ed0`, `gfl_eq0` | `gfl_id`, `gfl_iq`, `gfl_vdc` |
-| `GFM RMS DC-load control` | `02_gfm_rms_dc_load_control` | `gfl_vdc` | `i_dc_load_command_dc`, `P_system_dc` | — |
-| `RMS PLL` (load terminal) | `00_rms_pll` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
-| `RMS PLL` (external grid) | `00_rms_pll` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
-| `GFM RMS synchronizer` | `05_gfm_rms_synchronizer` | `grid_pll_th`, `gfl_pll_th`, `grid_pll_w`, `gfl_pll_w` | `breaker_closed_sy`, `frequency_adjustment_sy` | — |
-| `GFM RMS LAGFM controller` | `06_gfm_rms_lagfm_controller` | `gfl_vdc`, `gfl_pc`, `i_dc_load_command_dc`, `frequency_adjustment_sy`, `gfl_pll_w`, `gfl_th0` | `gfl_lag_th`, `gfl_lag_w` | `gfl_lag_th` |
-| `GFM RMS virtual admittance` | `07_gfm_rms_virtual_admittance` | `gfl_md`, `gfl_mq` | `gfl_va_idr`, `gfl_va_iqr` | `gfl_va_idr`, `gfl_va_iqr` |
-| `GFM RMS current limiter` | `08_gfm_rms_current_limiter` | `gfl_va_idr`, `gfl_va_iqr` | `gfl_lim_idl`, `gfl_lim_iql` | — |
-| `GFM RMS current controller` | `09_gfm_rms_current_controller` | `gfl_igd`, `gfl_igq`, `gfl_lag_w`, `gfl_lim_idl`, `gfl_lim_iql`, `gfl_ed0`, `gfl_eq0` | `gfl_cc_ed`, `gfl_cc_eq` | `gfl_cc_xd`, `gfl_cc_xq` |
+| `GFM RMS electrical plant` | In the cases | `gfl_vm`, `gfl_va`, `gfl_lag_th`, `gfl_lag_w`, `gfl_cc_ed`, `gfl_cc_eq`, `i_dc_load_command_dc` | `gfl_p`, `gfl_q`, `gfl_vdc`, `gfl_pc`, `gfl_md`, `gfl_mq`, `gfl_mvm`, `gfl_mva`, `gfl_igd`, `gfl_igq`, `gfl_icd`, `gfl_icq`, `gfl_th0`, `gfl_ed0`, `gfl_eq0` | `gfl_id`, `gfl_iq`, `gfl_vdc` |
+| `GFM RMS DC-load control` | In the cases | `gfl_vdc` | `i_dc_load_command_dc`, `P_system_dc` | — |
+| `RMS PLL` (load terminal) | `RMS_PLL_block.vgblock` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
+| `RMS PLL` (external grid) | `RMS_PLL_block.vgblock` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
+| `GFM RMS synchronizer` | In the cases | `grid_pll_th`, `gfl_pll_th`, `grid_pll_w`, `gfl_pll_w` | `breaker_closed_sy`, `frequency_adjustment_sy` | — |
+| `GFM RMS LAGFM controller` | In the cases | `gfl_vdc`, `gfl_pc`, `i_dc_load_command_dc`, `frequency_adjustment_sy`, `gfl_pll_w`, `gfl_th0` | `gfl_lag_th`, `gfl_lag_w` | `gfl_lag_th` |
+| `GFM RMS virtual admittance` | In the cases | `gfl_md`, `gfl_mq` | `gfl_va_idr`, `gfl_va_iqr` | `gfl_va_idr`, `gfl_va_iqr` |
+| `GFM RMS current limiter` | In the cases | `gfl_va_idr`, `gfl_va_iqr` | `gfl_lim_idl`, `gfl_lim_iql` | — |
+| `GFM RMS current controller` | In the cases | `gfl_igd`, `gfl_igq`, `gfl_lag_w`, `gfl_lim_idl`, `gfl_lim_iql`, `gfl_ed0`, `gfl_eq0` | `gfl_cc_ed`, `gfl_cc_eq` | `gfl_cc_xd`, `gfl_cc_xq` |
 
 ### Parameters
 
@@ -257,7 +256,7 @@ Two blocks. Device type of the complete model: Switch.
 
 | Block | Source | Inputs | Outputs |
 |---|---|---|---|
-| `RMS breaker switch` | `01_rms_breaker_switch` archive | `brk_vmf`, `brk_vaf`, `brk_vmt`, `brk_vat`, `yo_brk_engagement` | `brk_pf`, `brk_qf`, `brk_pt`, `brk_qt` |
+| `RMS breaker switch` | `RMS_synchronization_breaker.vgblock` | `brk_vmf`, `brk_vaf`, `brk_vmt`, `brk_vat`, `yo_brk_engagement` | `brk_pf`, `brk_qf`, `brk_pt`, `brk_qt` |
 | `gradlim_const` | Library, **Basic → Limits and nonlinearities → Rate limiter** | `yi` | `yo` |
 
 | Block | Parameter | Value | Meaning |
@@ -297,7 +296,7 @@ The ramp is a numerical continuation of the topology change, not a model of brea
 |---|---|---|---|
 | External-grid voltage magnitude | Bus `External grid`, `Vm` | Load: external-grid `RMS PLL.pll_vm` | **Tools → Measurements** in the load |
 | External-grid voltage angle | Bus `External grid`, `Va` | Load: external-grid `RMS PLL.pll_va` | Same Measurements block |
-| Breaker-close command | Load: `GFM RMS synchronizer.breaker_closed_sy` | Breaker: `gradlim_const.yi` (`yi_brk_engagement` of `Grid_breaker_RMS`) | **Tools → Interconnection in** in the load and **Tools → Interconnection out** in the breaker |
+| Breaker-close command | Load: `GFM RMS synchronizer.breaker_closed_sy` | Breaker: `gradlim_const.yi`  | **Tools → Interconnection in** in the load and **Tools → Interconnection out** in the breaker |
 
 ## Why some inputs are used only for initialization
 

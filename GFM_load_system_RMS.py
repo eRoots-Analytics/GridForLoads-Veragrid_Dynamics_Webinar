@@ -21,6 +21,7 @@ import numpy as np
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.switch import Switch
+from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
@@ -307,6 +308,44 @@ def run_small_signal(grid: MultiCircuit, rms_options: RmsOptions, power_flow: Po
               f"   damping {damping_ratio:7.4f}   {dominant_state.name}")
 
 
+def add_generator_parameter_event(grid: MultiCircuit, generator_name: str, block_name: str, parameter_name: str,
+                                  event_time: float, value: float) -> bool:
+    """Add a step event on one model parameter of a generator to the first events group.
+
+    :param grid: Circuit that owns the generator and the events group.
+    :param generator_name: Name of the generator.
+    :param block_name: Name of the block of its RMS model that owns the parameter.
+    :param parameter_name: Exact symbolic name of the parameter.
+    :param event_time: Time of the step in seconds.
+    :param value: New absolute value of the parameter.
+    :return: True when the event was added.
+    """
+    added: bool = False
+    generator: Generator
+    for generator in grid.generators:
+        if generator.name == generator_name and len(grid.rms_events_groups) > 0:
+            block: Block
+            for block in generator.rms_model.get_all_blocks():
+                if block.name == block_name:
+                    parameter: Var
+                    for parameter in block.event_dict.keys():
+                        # Several blocks can own a parameter of the same name,
+                        # so the block name is part of the search.
+                        if parameter.name == parameter_name and not added:
+                            grid.add_rms_event(RmsEvent(
+                                name=generator_name + " " + parameter_name, device=generator, parameter=parameter,
+                                time=event_time, value=value, group=grid.rms_events_groups[0],
+                            ))
+                            added = True
+                        else:
+                            pass
+                else:
+                    pass
+        else:
+            pass
+    return added
+
+
 def main() -> int:
     """Open the completed case, run its studies and save the plots.
 
@@ -320,9 +359,14 @@ def main() -> int:
     # Steady state between the RES handover (2.0 s) and the resistor step
     # (3.0 s): the load forms the island and the RES follows it.
     small_signal_assessment_time: float = 2.95
+    # Step 12 of the practical session: the proportional gain of the RES PLL
+    # is stepped down after the handover, which makes the 10 Hz mode unstable.
+    run_mode_excitation_study: bool = True
+    excitation_time: float = 2.6
+    excitation_pll_kp: float = 15.0
 
     repository_directory: Path = Path(__file__).resolve().parent
-    case_path: Path = repository_directory / "system" / "GFM_load_RMS_complete.veragrid"
+    case_path: Path = repository_directory / "system" / "complete_RMS_GFMload_case.veragrid"
     output_directory: Path = repository_directory / "GFM_load_system_plots"
 
     grid: MultiCircuit = gce.open_file(str(case_path))
@@ -352,6 +396,29 @@ def main() -> int:
         if run_small_signal_study:
             run_small_signal(grid=grid, rms_options=rms_options, power_flow=power_flow,
                              assessment_time=small_signal_assessment_time)
+        else:
+            pass
+        if run_mode_excitation_study:
+            event_added: bool = add_generator_parameter_event(
+                grid=grid, generator_name="agreggated RES", block_name="RMS PLL", parameter_name="pll_kp",
+                event_time=excitation_time, value=excitation_pll_kp,
+            )
+            if event_added:
+                print("Event added: pll_kp of the RES PLL = " + str(excitation_pll_kp) + " at " + str(excitation_time) + " s")
+                # The same study now predicts the mode with the new gain...
+                run_small_signal(grid=grid, rms_options=rms_options, power_flow=power_flow,
+                                 assessment_time=small_signal_assessment_time)
+                # ...and the time-domain simulation shows whether it is excited.
+                excitation_driver: RmsSimulationDriver = RmsSimulationDriver(
+                    grid=grid, options=rms_options, pf_results=power_flow,
+                )
+                excitation_driver.run()
+                excitation_path: Path = output_directory / "mode_excitation.png"
+                plot_group(grid=grid, results=excitation_driver.results, variables=variables, group_index=0,
+                           output_path=excitation_path)
+                print("Plot saved to: " + str(excitation_path))
+            else:
+                print("The RES PLL gain was not found: mode excitation study skipped.")
         else:
             pass
     else:
