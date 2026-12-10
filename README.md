@@ -2,7 +2,7 @@
 
 # GridForLoads – VeraGrid Dynamics Webinar
 
-Here you will find the information and files of the hands-on webinar on the VeraGrid **Dynamic Editor**, given within the European GridForLoads project.
+Here you will find the information and files of the hands-on webinar on the VeraGrid **Dynamic Editor**, given within the European [GridForLoads](https://www.gridforloads.eu/) project.
 
 We use a system of that project, an island formed by a **grid-forming load**, to show how dynamic models are built, connected, simulated and inspected in VeraGrid, our open-source software:
 
@@ -23,7 +23,13 @@ The webinar is organised by **eRoots Analytics** and **CITCEA-UPC**, partners of
   <img src="pics/eRoots_logo.png" alt="eRoots Analytics" height="80">
 </p>
 
-<!-- TODO: add the official GridForLoads funding acknowledgement here. -->
+## About GridForLoads
+
+[GridForLoads](https://www.gridforloads.eu/) (*Grid Forming Loads to provide maximum flexibility and enable future power systems with very high renewable generation penetration*) develops the concept of grid-forming loads: the loads, and not only the generators, provide the grid-forming functions, so that renewable generation can run at its maximum available power. The project covers the definition of the concept, the controllers, their implementation in electric-vehicle chargers, pump drives and railway power systems, and the system-level studies.
+
+The consortium is formed by UPC (CITCEA), which coordinates the project, eRoots, SuperGrid Institute, Wallbox, EcoVibes, AIT Austrian Institute of Technology and SBB.
+
+**Funding.** The GridForLoads project receives funding from the European Union's Horizon Europe research and innovation programme under Grant Agreement no 101192350.
 
 ## Start here
 
@@ -94,7 +100,7 @@ python3 -c "from VeraGrid.ExecuteVeraGrid import runVeraGrid;runVeraGrid()"
 
 ## Run the case without the user interface
 
-[GFM_load_system_RMS.py](GFM_load_system_RMS.py) opens `system/complete_RMS_GFMload_case.veragrid`, solves the power flow, runs the RMS simulation and saves an overview plot in `GFM_load_system_plots/`. It then prints the modes of the RMS small-signal study at `2.95 s`, with the state that participates most in each one, and repeats study and simulation with the event of Step 12 of the practical session.
+[GFM_load_system_RMS.py](GFM_load_system_RMS.py) opens `system/complete_RMS_GFMload_case.veragrid`, solves the power flow, runs the RMS simulation and saves an overview plot in `GFM_load_system_plots/`. It then prints the modes of the RMS small-signal study at `2.95 s`, with the state that participates most in each one, and repeats study and simulation with the `pll_kp` event of Step 10 of the practical session.
 
 ```shell
 python3 GFM_load_system_RMS.py

@@ -33,7 +33,7 @@ The main window has six tabs: **Grid**, **Data**, **Dynamic Editor**, **Scriptin
 | What it is | A ready-made model stored once in the circuit | A block diagram stored in the device | A model built by Python code and stored in the device |
 | How | **Add default catalogue**, then the `rms_template` column of the device in the **Data** tab | Right-click the device → **RMS Editor** | **Scripting** tab: the console knows the open case as `circuit`; `set_rms_model(device, block, circuit.var_factory)` stores the model |
 | Good for | Standard equipment: lines, transformers, sources | Converters, controllers, anything specific | Repetitive work, many devices, reproducible cases |
-| In the session | Step 5 | Steps 1, 3 and 4 | Not used; see [scripting/](../scripting) |
+| In the session | Step 2 | Steps 1, 4 and 5 | Not used; see [scripting/](../scripting) |
 
 **Add default catalogue** is a button of the main toolbar. Its dialog, **Add catalogue elements**, groups the entries in categories; the dynamic ones are **RMS model templates** and **EMT model templates**. The other categories hold static equipment data.
 

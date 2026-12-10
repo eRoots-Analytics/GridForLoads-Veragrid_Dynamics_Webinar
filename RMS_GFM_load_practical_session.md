@@ -14,21 +14,20 @@
    3. [Modelling conventions and bases](#33-modelling-conventions-and-bases)
 4. [Static network data](#4-static-network-data)
 5. [The starting case](#5-the-starting-case)
-6. [Step 1 — Build the model of a line from the Library](#6-step-1--build-the-model-of-a-line-from-the-library)
-7. [Step 2 — Import `.vgblock` archives](#7-step-2--import-vgblock-archives)
-8. [Step 3 — Add the external-grid PLL to the load](#8-step-3--add-the-external-grid-pll-to-the-load)
+6. [Step 1 — Build the model of the parallel load from the Library](#6-step-1--build-the-model-of-the-parallel-load-from-the-library)
+7. [Step 2 — Assign a catalogue template to a line](#7-step-2--assign-a-catalogue-template-to-a-line)
+8. [Step 3 — Import `.vgblock` archives](#8-step-3--import-vgblock-archives)
 9. [Step 4 — Give the breaker its dynamic model](#9-step-4--give-the-breaker-its-dynamic-model)
-10. [Step 5 — Assign a catalogue template to the parallel load](#10-step-5--assign-a-catalogue-template-to-the-parallel-load)
-11. [Step 6 — Power flow](#11-step-6--power-flow)
-12. [Step 7 — First RMS simulation and plots](#12-step-7--first-rms-simulation-and-plots)
-13. [Step 8 — Create the RMS events](#13-step-8--create-the-rms-events)
-14. [Step 9 — Run the sequence and read the results](#14-step-9--run-the-sequence-and-read-the-results)
-15. [Step 10 — Try it yourself](#15-step-10--try-it-yourself)
-16. [Step 11 — Small-Signal RMS analysis](#16-step-11--small-signal-rms-analysis)
-17. [Step 12 — Excite a mode with an event](#17-step-12--excite-a-mode-with-an-event)
-18. [Optional — Export a block and rebuild a device](#18-optional--export-a-block-and-rebuild-a-device)
-19. [Troubleshooting](#19-troubleshooting)
-20. [Final checklist](#20-final-checklist)
+10. [Step 5 — Add the external-grid PLL to the load](#10-step-5--add-the-external-grid-pll-to-the-load)
+11. [Step 6 — Complete the RMS events](#11-step-6--complete-the-rms-events)
+12. [Step 7 — Power flow and RMS simulation](#12-step-7--power-flow-and-rms-simulation)
+13. [Step 8 — Plot and read the results](#13-step-8--plot-and-read-the-results)
+14. [Step 9 — Small-Signal RMS analysis](#14-step-9--small-signal-rms-analysis)
+15. [Step 10 — Excite the mode with an event](#15-step-10--excite-the-mode-with-an-event)
+16. [Optional — Try it yourself](#16-optional--try-it-yourself)
+17. [Optional — Export a block and rebuild a device](#17-optional--export-a-block-and-rebuild-a-device)
+18. [Troubleshooting](#18-troubleshooting)
+19. [Final checklist](#19-final-checklist)
 
 ---
 
@@ -74,13 +73,13 @@ Download or clone this repository and keep its folder structure. See the [README
 | [system/complete_RMS_GFMload_case.veragrid](system/complete_RMS_GFMload_case.veragrid) | Completed case, ready for the RMS and Small-Signal studies: use it to check a connection or to catch up |
 | [vgblocks/RMS_PLL_block.vgblock](vgblocks/RMS_PLL_block.vgblock) | The block `RMS PLL` as a `.vgblock` archive |
 | [vgblocks/RMS_synchronization_breaker.vgblock](vgblocks/RMS_synchronization_breaker.vgblock) | The block `RMS breaker switch` as a `.vgblock` archive |
-| [GFM_load_system_RMS.py](GFM_load_system_RMS.py) | The same studies run through the VeraGrid Python API, including the small-signal study of Steps 11 and 12 |
+| [GFM_load_system_RMS.py](GFM_load_system_RMS.py) | The same studies run through the VeraGrid Python API, including the small-signal study of Steps 9 and 10 |
 | [docs/dynamic_editor_quick_reference.md](docs/dynamic_editor_quick_reference.md) | Where each Dynamic Editor feature is, in one page |
 | [docs/block_reference.md](docs/block_reference.md) | Ports, parameters and wiring tables of every block of the case |
 
 Keep the supplied cases unchanged and save your work under a different file name.
 
-**Session order:** open the starting case → build the model of a line from the Library → import two `.vgblock` archives → add the external-grid PLL to the load → model the breaker → assign a catalogue template to the parallel load → **Power Flow** → **RMS simulation without events** → the six events → **RMS simulation again** → experiments → **Small-Signal RMS** → excite a mode with one more event.
+**Session order:** open the starting case and look around → build the model of the parallel load from the Library → assign a catalogue template to a line → import two `.vgblock` archives → model the breaker → add the external-grid PLL to the load → complete the events → **Power Flow** and **RMS simulation** → plots → **Small-Signal RMS** → excite a mode with one more event.
 
 ## 2. Learning objectives
 
@@ -91,7 +90,7 @@ At the end of the session, participants should be able to:
 - import user blocks from `.vgblock` archives and reuse them in several devices;
 - read and edit a block through **Block properties**: parameters, equations and initialization;
 - move through a block hierarchy and validate a model;
-- pass signals between devices with **Measurements** and **Interconnection** blocks;
+- pass signals inside a model with **signal pairs** and between devices with **Measurements** and **Interconnection** blocks;
 - create RMS events on dynamic parameters, as steps and as ramps;
 - run RMS simulations, plot variables and compare runs;
 - relate each part of the response to the control block that produces it;
@@ -201,45 +200,82 @@ Two details of this table matter for the dynamic study:
 ## 5. The starting case
 
 1. Open `system/RMS_GFMload_case.veragrid` in VeraGrid and use **Save as** to create your working copy.
-2. Double-click a device in the schematic: its editor opens on the **Properties** tab. Check a few values of Section 4: the two line reactances, the RES `Vset`.
+2. Look around before changing anything. The tabs under the toolbar are the map of the program:
+
+   | Tab | What is there |
+   |---|---|
+   | **Grid** | The schematic. Double-click a device to edit it, right-click it for its actions |
+   | **Data** | Every device as a table: static data under the device types, dynamic models and events under **Dynamic** |
+   | **Dynamic Editor** | One page per dynamic model, plus the pages **RMS Events** and **RMS Plots** |
+   | **Results** | The results of every study that has been run |
+   | **Settings** | The options of each study: **Power Flow**, **RMS Dynamics**, **RMS Small-Signal**... |
+
+3. Double-click a device in the schematic: its editor opens on the **Properties** tab. Check a few values of Section 4: the two line reactances, the RES `Vset`.
 
    ![The editor of a device opened from the schematic](pics/check_static_properties.png)
 
-The starting case contains the complete static network and most of the dynamic models. Four things are missing, and each one is added in a different way:
+4. Right-click a device and choose **RMS Editor**: its dynamic model opens as a page of the **Dynamic Editor**. The page shows the network ports of the device, and the model is what we put between them.
+
+   ![The RMS Editor page of a device: network ports, one block and the Library](pics/open_rms_editor.png)
+
+   The picture is the page of `External source`: `INPUT_CONN` gives the model the voltage of its bus, `OUTPUT_CONN` takes the power it injects, and one block sits between them. The block **Library** is on the right.
+
+The starting case contains the complete static network and most of the dynamic models. Some things are missing, and each one is added in a different way:
 
 | Device | State in the starting case | What we will do |
 |---|---|---|
 | `agreggated RES` | Complete: its seven blocks are placed and connected | Nothing; we read it as an example |
 | `External source` | Complete: a `Voltage source` block connected to its network ports | Nothing |
-| `External grid impedance` | Complete: a `Line` block connected to its network ports | Nothing; it is the pattern for Step 1 |
-| `island line` | Only its network ports | Drag a `Line` block from the Library (Step 1) |
-| `GFM Load` | Eight of its nine blocks are placed and connected; the PLL that measures the external grid is missing | Add the PLL from a `.vgblock` archive and a Measurements block (Step 3) |
+| `External grid impedance` | Complete: a `Line` block connected to its network ports | Nothing |
+| `Parallel load` | Only its network ports | Drag a load block from the Library (Step 1) |
+| `island line` | Only its network ports | Assign a template of the default catalogue (Step 2) |
 | `Switch` | Only its network ports | Add the switch from a `.vgblock` archive, a rate limiter and an Interconnection out block (Step 4) |
-| `Parallel load` | No working model | Assign a catalogue template (Step 5) |
-| RMS events | — | The six events of the sequence (Step 8) |
+| `GFM Load` | Eight of its nine blocks are placed and connected; the PLL that measures the external grid is missing | Add the PLL from a `.vgblock` archive and a Measurements block (Step 5) |
+| RMS events | The group `sim1` has the first three events of the sequence | Add the three that are missing (Step 6) |
 
 Buses need no action: their RMS connection points (`Vm` and `Va`) are supplied automatically.
 
-## 6. Step 1 — Build the model of a line from the Library
+## 6. Step 1 — Build the model of the parallel load from the Library
 
-Every device has its own page in the **Dynamic Editor**. The page shows the network ports of the device, and the model is what we put between them.
+The quickest model to build by hand is one Library block between the network ports.
 
-1. Right-click `External grid impedance` in the schematic and choose **RMS Editor**. This line is already modelled: one `Line` block between `INPUT_CONN`, which gives the voltages of the two buses (`Vmf`, `Vaf`, `Vmt`, `Vat`), and `OUTPUT_CONN`, which takes the powers at both ends (`Pf`, `Qf`, `Pt`, `Qt`).
+1. Right-click `Parallel load` and choose **RMS Editor**. Its page has `INPUT_CONN`, with the voltage of its bus (`Vm`, `Va`), `OUTPUT_CONN`, with the power it injects (`P`, `Q`), and nothing between them.
+2. In the **Library**, open **Devices → Loads** and drag **Constant impedance load** onto the canvas. Double-clicking the entry also inserts it.
 
-   ![The RMS Editor page of a device: network ports, one block and the Library](pics/open_rms_editor.png)
+   > Do not take the neighbouring constant-power load: we need a demand proportional to `Vm²`, which is what a resistor does.
 
-   The picture shows the same pattern on the page of `External source`: `INPUT_CONN`, one block, `OUTPUT_CONN`, and the block **Library** on the right.
+3. Connect `Vm` and `Va` of `INPUT_CONN` to the inputs of the block, and its outputs `P` and `Q` to `OUTPUT_CONN`. Drag from one port to the other and match the ports by name, not by their position in the drawing.
+4. Press **Save** (`Ctrl+S`) in the editor toolbar. The message *Model saved* confirms that the model is now stored in the device. Save the circuit too.
 
-2. Right-click `island line` and choose **RMS Editor**. Its page has the two port blocks and nothing between them.
-3. In the **Library**, open **Devices → Lines** and drag **Line** onto the canvas. Double-clicking the entry also inserts it.
-4. Connect the four voltages of `INPUT_CONN` to the inputs of the block and its four power outputs to `OUTPUT_CONN`. Drag from one port to the other and match the ports by name, not by their position in the drawing.
-5. Press **Save** (`Ctrl+S`) in the editor toolbar. The message *Model saved* confirms that the model is now stored in the device. Save the circuit too.
-
-The `Line` block reads `R`, `X` and `B` from the static line, so the same block gives each line its own impedance.
+The power of this model follows `P0 (Vm / V0)²`. `P0` is the active power of the load at its initial voltage; it is initialized from the power flow, where this load has `P = 0`, so the resistor starts disconnected. We will change `P0` with events.
 
 **Editing and saving are separate actions.** Changes go to the working copy of the editor; **Save** writes the model to the device; saving the circuit writes it to the file.
 
-## 7. Step 2 — Import `.vgblock` archives
+## 7. Step 2 — Assign a catalogue template to a line
+
+A **template** is a ready-made dynamic model stored in the circuit and shared by every device that points to it. It is the fastest way to give a model to standard equipment, and no drawing is needed.
+
+1. Click the **Add default catalogue** button of the main toolbar. The dialog **Add catalogue elements** opens.
+
+   ![The Add catalogue elements dialog with the RMS model templates expanded](pics/add_default_catalogue.png)
+
+2. Expand **RMS model templates → Lines** and tick **Line**. Accept with **Import models**.
+
+   > The other categories of the dialog, such as **Sequence line types**, contain static equipment data, not dynamic models.
+
+3. Double-click `island line` in the schematic. In the **Line editor**, tab **Properties**, find the row `rms_template`, click its value and choose **RMS template → Line**. Accept with **OK**.
+
+   ![The rms_template row of the Line editor](pics/assign_line_template.png)
+
+4. Save the circuit.
+
+**Importing a template only adds it to the circuit. Assigning `rms_template` connects it to a device.** Both steps are needed. The same property is a column of the device tables in the **Data** tab, which is quicker when many devices need a template.
+
+The `Line` model reads `R`, `X` and `B` from the static line, so the same template gives each line its own impedance. `External grid impedance` uses the same block, placed by hand in its own editor page as we did for the load in Step 1.
+
+**Library block and catalogue template end in the same place:** a model for the device. Draw it when you want to see or change what is inside; point to a template when the standard model is enough.
+
+## 8. Step 3 — Import `.vgblock` archives
 
 A `.vgblock` file is a user block exported from the Dynamic Editor: its ports, parameters, equations, initialization and, when it has one, its inner block diagram. It is how models travel between projects and between people.
 
@@ -247,7 +283,7 @@ The folder `vgblocks` of this repository has the two archives of the session:
 
 | Archive | Block | Used in |
 |---|---|---|
-| `RMS_PLL_block.vgblock` | `RMS PLL` | Step 3 |
+| `RMS_PLL_block.vgblock` | `RMS PLL` | Step 5 |
 | `RMS_synchronization_breaker.vgblock` | `RMS breaker switch` | Step 4 |
 
 1. Open **File → Import data → Symbolic blocks...**. The **Symbolic Block Template Editor** opens.
@@ -261,83 +297,7 @@ The imported blocks now appear in the editor **Library** under **Templates → U
 
 ![Imported blocks under Templates, User templates](pics/library_user_templates.png)
 
-In the picture every block of the GridForLoads model has been imported, which is why the list is longer than yours. The same panel shows the **Tools** branch that we use in Steps 3 and 4.
-
-## 8. Step 3 — Add the external-grid PLL to the load
-
-This is the block we build into an existing model by hand.
-
-### 8.1. Open the load and find what is missing
-
-1. Right-click `GFM Load` and choose **RMS Editor**.
-
-   ![The grid-forming load of the starting case, without its external-grid PLL](pics/gfm_load_without_grid_pll.png)
-
-2. Identify the blocks of Section 3.2. One PLL is already there: it measures the terminal of the load.
-3. Find `GFM RMS synchronizer`. Two of its inputs are unconnected: `grid_pll_th` and `grid_pll_w`, the angle and the angular frequency of the **external grid**.
-
-   The synchroniser compares the external grid with the terminal of the load and closes the breaker when both agree. It can see its own terminal, but nothing tells it yet what the external grid is doing. We need a second PLL, and that PLL must measure a bus that is not the bus of the load.
-
-### 8.2. Read a remote bus with a Measurements block
-
-A device normally sees only its own bus. The **Tools** branch of the Library has the block that reads another one.
-
-1. Drag **Tools → Measurements** onto the canvas. Double-click it: the dialog **Configure measurement block** opens.
-
-   ![Configuring a Measurements block on the External grid bus](pics/measurements_block_dialog.png)
-
-2. Press **Select bus...**, choose `External grid` and tick the group `MEASUREMENTS_VOLTAGE_ANGLE`. It gives the block the outputs `Vm` and `Va` of that bus. Accept with **OK**.
-
-A Measurements block must be configured before it is wired: the editor asks to remove its connections before its bus can be changed.
-
-### 8.3. Place and connect the PLL
-
-1. Drag **RMS PLL** from **Library → Templates → User templates** onto the canvas, between the Measurements block and the synchroniser.
-2. Make the four connections:
-
-   | From | To | Meaning |
-   |---|---|---|
-   | `Measurements.Vm` | `RMS PLL.pll_vm` | Voltage magnitude of the external grid |
-   | `Measurements.Va` | `RMS PLL.pll_va` | Voltage angle of the external grid |
-   | `RMS PLL.pll_th` | `GFM RMS synchronizer.grid_pll_th` | External-grid angle |
-   | `RMS PLL.pll_w` | `GFM RMS synchronizer.grid_pll_w` | External-grid angular frequency |
-
-   ![The grid-forming load with the external-grid PLL connected](pics/gfm_load_with_grid_pll.png)
-
-   After a connection is made, the input port takes the name of the signal that feeds it: this is how the editor tells which signal a port carries.
-
-Do not connect this PLL to the network ports of the load. Fed with the voltage of its own terminal, the synchroniser would compare the island with itself and could close the breaker onto a grid that is not in phase.
-
-### 8.4. Read the block with Block properties
-
-Double-click the PLL, or right-click it and choose **Properties**. The window **Block properties** has three tabs.
-
-![Block properties of the PLL: General options tab](pics/pll_block_properties_general.png)
-
-- **General options** lists the parameters and the variables with their type and value. A tick in the column **Output** makes a variable an output port of the block. The PLL has three parameters:
-
-  | Parameter | Value | Meaning |
-  |---|---:|---|
-  | `pll_wb` | `314.159` | Base angular frequency, rad/s |
-  | `pll_kp` | `141.379` | Proportional gain |
-  | `pll_ki` | `14137.86` | Integral gain |
-
-- **DAE model** shows the model as code, in sections: `state_vars`, `algebraic_vars`, `state_eqs`, `algebraic_eqs`, `init_eqs` and others. The PLL has two states, the angle `pll_th` and the integrator `pll_xi`.
-
-  ![Block properties of the PLL: DAE model tab](pics/pll_block_properties_dae.png)
-
-- **LaTeX rendering** shows the same equations typeset.
-
-In the pictures the inputs already read `Vm` and `Va`, the signals connected to them, and the outputs were renamed `pll_th_grid` and `pll_w_grid` to tell this PLL from the one of the load terminal. Variables can be renamed in this window.
-
-Look at `init_eqs`. Every state has an entry there: it is the value the state takes at `t = 0`, written from the power-flow result. The angle starts at the measured voltage angle and the integrator at zero, which is a PLL that is already locked. A model whose states start at their steady values does not produce a start-up transient.
-
-Change nothing for now and close the window. When a value is edited, the **Accept changes** button applies it to the working copy of the editor.
-
-### 8.5. Validate and save
-
-1. Press **Validate** in the editor toolbar. The report **Model Consistency Validation** has four sections: *Equation counts*, *Repeated variable names*, *Static parameter mappings* and *Variable initialization*. It is informational and does not block saving. In the grid-forming load and in the breaker, the *Variable initialization* section lists a few algebraic variables without an explicit initial value; they are solved when the simulation is initialized.
-2. Press **Save** (`Ctrl+S`) and save the circuit.
+In the picture every block of the GridForLoads model has been imported, which is why the list is longer than yours. The same panel shows the **Tools** branch that we use in Steps 4 and 5.
 
 ## 9. Step 4 — Give the breaker its dynamic model
 
@@ -390,35 +350,139 @@ A published signal becomes visible to other devices only after the model that pu
 
 The breaker is now closed by the synchroniser of the load. No timed event will ever close it: it closes only after the phase and frequency differences between the external grid and the load terminal have stayed within tolerance for `0.5 s`.
 
-## 10. Step 5 — Assign a catalogue template to the parallel load
+## 10. Step 5 — Add the external-grid PLL to the load
 
-A **template** is a ready-made dynamic model stored in the circuit and shared by every device that points to it. It is the fastest way to give a model to standard equipment, and no drawing is needed.
+The last model to complete is the largest one. One block is missing, and it must read a bus that is not the bus of the device.
 
-1. Click the **Add default catalogue** button of the main toolbar. The dialog **Add catalogue elements** opens.
+### 10.1. Open the load and find what is missing
 
-   ![The Add catalogue elements dialog with the RMS model templates expanded](pics/add_default_catalogue.png)
+1. Right-click `GFM Load` and choose **RMS Editor**.
 
-2. Expand **RMS model templates → Loads** and tick **Constant impedance load**. Accept with **Import models**. The picture shows the same dialog with the branch **Lines** expanded.
+   ![The grid-forming load of the starting case, without its external-grid PLL](pics/gfm_load_without_grid_pll.png)
 
-   > Do not take the neighbouring constant-power load: we need a demand proportional to `Vm²`, which is what a resistor does. The other categories of the dialog, such as **Sequence line types**, contain static equipment data, not dynamic models.
+2. Identify the blocks of Section 3.2. One PLL is already there: it measures the terminal of the load.
+3. Find `GFM RMS synchronizer`. Two of its inputs are unconnected: `grid_pll_th` and `grid_pll_w`, the angle and the angular frequency of the **external grid**. The other two, `pll_th` and `pll_w`, come from the PLL of the terminal.
 
-3. Double-click `Parallel load` in the schematic. In the **Load editor**, tab **Properties**, find the row `rms_template`, click its value and choose **RMS template → Constant impedance load**. Accept with **OK**.
+   The synchroniser compares the external grid with the terminal of the load and closes the breaker when both agree. It can see its own terminal, but nothing tells it yet what the external grid is doing. We need a second PLL, and that PLL must measure a bus that is not the bus of the load.
 
-   ![The rms_template row of a device editor](pics/assign_line_template.png)
+### 10.2. Read a remote bus with a Measurements block
 
-   The picture shows the same row in the editor of a line.
+A device normally sees only its own bus. The **Tools** branch of the Library has the block that reads another one.
 
-4. Save the circuit.
+1. Drag **Tools → Measurements** onto the canvas. Double-click it: the dialog **Configure measurement block** opens.
 
-**Importing a template only adds it to the circuit. Assigning `rms_template` connects it to a device.** Both steps are needed. The same property is a column of the device tables in the **Data** tab, which is quicker when many devices need a template.
+   ![Configuring a Measurements block on the External grid bus](pics/measurements_block_dialog.png)
 
-The power of this model follows `P0 (Vm / V0)²`. `P0` is the active power of the load at its initial voltage; it is initialized from the power flow, where this load has `P = 0`, so the resistor starts disconnected. We will change `P0` with events.
+2. Press **Select bus...**, choose `External grid` and tick the group `MEASUREMENTS_VOLTAGE_ANGLE`. It gives the block the outputs `Vm` and `Va` of that bus. Accept with **OK**.
 
-**Library block, archive and catalogue template all end in the same place:** a model stored in the device. Which one to use depends on where the model comes from, not on what the simulation needs.
+A Measurements block must be configured before it is wired: the editor asks to remove its connections before its bus can be changed.
 
-**Checkpoint:** every device now has a model. `island line`, `GFM Load` and `Switch` were saved in their editors; `Parallel load` points to a template.
+### 10.3. Place the PLL and rename its outputs
 
-## 11. Step 6 — Power flow
+1. Drag **RMS PLL** from **Library → Templates → User templates** onto the canvas, next to the Measurements block.
+2. Connect `Vm` and `Va` of the Measurements block to the two inputs of the PLL.
+3. The model now has two PLLs with the same variable names, and names must be unique inside a model. Double-click the new PLL and, in **Block properties**, rename its outputs:
+
+   | Output of the archive | New name | Meaning |
+   |---|---|---|
+   | `pll_th` | `pll_th_grid` | Angle of the external grid |
+   | `pll_w` | `pll_w_grid` | Angular frequency of the external grid |
+
+   Press **Accept changes**.
+
+### 10.4. Connect with signal pairs
+
+In a model of this size a wire from every output to every input would hide the diagram. The blocks of this model are linked by **signal pairs** instead: a *From* tag takes a signal, and a *To* tag with the same name delivers it wherever it is needed. Look at the other blocks of the page: almost every port ends in a tag.
+
+1. Drag **Tools → Signal pair** onto the canvas, once per signal: one for `pll_th_grid` and one for `pll_w_grid`.
+2. Connect each output of the new PLL to its *From* tag.
+3. Place the matching *To* tags next to `GFM RMS synchronizer` and connect them to its two free inputs: `pll_th_grid` to `grid_pll_th` and `pll_w_grid` to `grid_pll_w`. Once connected, each input shows the name of the signal that feeds it.
+
+   | From | To | Meaning |
+   |---|---|---|
+   | `Measurements.Vm` | `RMS PLL` input `Vm` | Voltage magnitude of the external grid |
+   | `Measurements.Va` | `RMS PLL` input `Va` | Voltage angle of the external grid |
+   | `RMS PLL.pll_th_grid` | `GFM RMS synchronizer.pll_th_grid`, through a signal pair | External-grid angle |
+   | `RMS PLL.pll_w_grid` | `GFM RMS synchronizer.pll_w_grid`, through a signal pair | External-grid angular frequency |
+
+   ![The grid-forming load with the external-grid PLL connected](pics/gfm_load_with_grid_pll.png)
+
+Do not connect this PLL to the network ports of the load. Fed with the voltage of its own terminal, the synchroniser would compare the island with itself and could close the breaker onto a grid that is not in phase.
+
+### 10.5. Read the block with Block properties
+
+Double-click the PLL, or right-click it and choose **Properties**. The window **Block properties** has three tabs.
+
+![Block properties of the PLL: General options tab](pics/pll_block_properties_general.png)
+
+- **General options** lists the parameters and the variables with their type and value. A tick in the column **Output** makes a variable an output port of the block. The PLL has three parameters:
+
+  | Parameter | Value | Meaning |
+  |---|---:|---|
+  | `pll_wb` | `314.159` | Base angular frequency, rad/s |
+  | `pll_kp` | `141.379` | Proportional gain |
+  | `pll_ki` | `14137.86` | Integral gain |
+
+- **DAE model** shows the model as code, in sections: `state_vars`, `algebraic_vars`, `state_eqs`, `algebraic_eqs`, `init_eqs` and others. The PLL has two states, the angle `pll_th` and the integrator `pll_xi`.
+
+  ![Block properties of the PLL: DAE model tab](pics/pll_block_properties_dae.png)
+
+- **LaTeX rendering** shows the same equations typeset.
+
+In the pictures the inputs already read `Vm` and `Va`, the signals connected to them, and the outputs were renamed `pll_th_grid` and `pll_w_grid` to tell this PLL from the one of the load terminal. Variables can be renamed in this window.
+
+Look at `init_eqs`. Every state has an entry there: it is the value the state takes at `t = 0`, written from the power-flow result. The angle starts at the measured voltage angle and the integrator at zero, which is a PLL that is already locked. A model whose states start at their steady values does not produce a start-up transient.
+
+Change nothing for now and close the window. When a value is edited, the **Accept changes** button applies it to the working copy of the editor.
+
+### 10.6. Validate and save
+
+1. Press **Validate** in the editor toolbar. The report **Model Consistency Validation** has four sections: *Equation counts*, *Repeated variable names*, *Static parameter mappings* and *Variable initialization*. It is informational and does not block saving. In the grid-forming load and in the breaker, the *Variable initialization* section lists a few algebraic variables without an explicit initial value; they are solved when the simulation is initialized.
+2. Press **Save** (`Ctrl+S`) and save the circuit.
+
+**Checkpoint:** every device now has a model. `Parallel load`, `Switch` and `GFM Load` were saved in their editors; `island line` points to a template.
+
+## 11. Step 6 — Complete the RMS events
+
+An RMS event changes a **parameter of a dynamic model** at a given time. It never changes a static property of the device. Events belong to an **events group**, and the RMS simulation runs once per ticked group.
+
+1. Open **Events → Add RMS event**. The page **RMS Events** of the Dynamic Editor opens. The left tree, **Parameters**, lists the devices by type and the parameters of their models. The group `sim1` already has three events: the demand of the load and the two of the RES handover.
+2. Add the three that are missing. Drag a parameter from the tree onto the group, or press the **+** button of the page and fill the row. The parameter names are exact and case-sensitive.
+
+   | Device | Parameter | Time | End time | Value | Transition type | |
+   |---|---|---:|---:|---:|---|---|
+   | `GFM Load` | `load_power_setpoint` | `0.5` | `0.5` | `1.0` | `step` | Already there |
+   | `agreggated RES` | `res_gfl_mode_cmd` | `2.0` | `2.0` | `1.0` | `step` | Already there |
+   | `agreggated RES` | `res_gfm_mode_cmd` | `2.0` | `2.0` | `0.0` | `step` | Already there |
+   | `Parallel load` | `P0` | `3.0` | `3.1` | `-0.025` | `ramp` | **Add** |
+   | `Parallel load` | `P0` | `3.4` | `3.5` | `0.0` | `ramp` | **Add** |
+   | `GFM Load` | `sync_start_command_sy` | `4.0` | `4.0` | `1.0` | `step` | **Add** |
+
+   ![The RMS Events page with the six events of the sequence](pics/open_rms_events_page.png)
+
+   **Force step** can stay unticked: every event time is a multiple of the time step, so each event already falls on a step. The tick in front of the group name is what makes the simulation use the group.
+
+3. Check the records under **Data → Dynamic → Rms Event** and save the circuit.
+
+What each event does:
+
+| Event | Effect |
+|---|---|
+| `load_power_setpoint = 1.0` | Asks the load for full demand. The DC-load control applies its own ramp, so the power rises over about 1.2 s instead of jumping |
+| `res_gfm_mode_cmd = 0.0` and `res_gfl_mode_cmd = 1.0` | Turn the grid-forming command of the RES off and its grid-following command on. Two internal slew limiters make the transfer last 0.5 s |
+| `P0 = -0.025`, ramp to 3.1 s | Connects the resistor: `0.025 pu` (`0.1 MW`) at 1 pu voltage. The value is negative because powers are injections |
+| `P0 = 0.0`, ramp to 3.5 s | Disconnects the resistor |
+| `sync_start_command_sy = 1.0` | Allows the load to start synchronising with the external grid |
+
+Three remarks:
+
+- The value of an event is the **new absolute value** of the parameter, not an increment.
+- `res_gfm_mode_cmd` and `res_gfl_mode_cmd` are the *commands*. The model also has `res_tr_kg` and `res_tr_kl`, which are the slew-limited *weights* that follow them. The events go on the commands.
+- The resistor uses a **ramp**. The island has no shunt element, so every node voltage is tied to the reactor currents of the converters: connecting a load in a single time step forces a current jump through those reactors and shows up as a one-sample voltage spike. A 100 ms ramp applies the same disturbance gently. Section 16 compares both.
+
+## 12. Step 7 — Power flow and RMS simulation
+
+### 12.1. Power flow
 
 The power flow gives the operating point from which every dynamic state is initialized.
 
@@ -446,18 +510,8 @@ The power flow gives the operating point from which every dynamic state is initi
 
 The tolerance is tighter than usual because the residual of the power flow is the initial imbalance of the island. If static data is edited later, run the power flow again before any dynamic study.
 
-## 12. Step 7 — First RMS simulation and plots
+### 12.2. RMS simulation
 
-### 12.1. Create an events group
-
-The RMS simulation runs once per events group, so the circuit needs at least one group, even an empty one.
-
-1. Open **Events → Add RMS event**. The page **RMS Events** of the Dynamic Editor opens.
-2. If the case has no events group, press **Create an event group**, give it a name, for example `sim1`, and accept. Leave it empty for now.
-
-The supplied cases already contain the group `sim1` with the six events of Step 8. For this first run, untick the group, or untick nothing and go straight to Step 9: the first half second of that run is the same baseline.
-
-### 12.2. Configure and run
 
 1. Open the **Settings** tab, page **RMS Dynamics**, and set:
 
@@ -477,7 +531,12 @@ The supplied cases already contain the group `sim1` with the six events of Step 
 2. Run **Simulations → Dynamic RMS Simulation** and wait for it to finish.
 3. Check the log. Lines of the form *API-object initial value overrides the model-template fallback* are information, not errors: they say that the `Line` template took `R` and `X` from the static line.
 
-### 12.3. Plot the result
+The simulation starts from the power flow every time; it never continues a previous run.
+
+## 13. Step 8 — Plot and read the results
+
+### 13.1. Three ways to plot
+
 
 There are three ways to plot a dynamic variable.
 
@@ -485,65 +544,23 @@ There are three ways to plot a dynamic variable.
 
   ![The RMS Dynamic results with a plot of the three bus voltages](pics/results_dynamics_plot.png)
 
-  The picture was taken after Step 9, with the complete sequence of events; the first run gives flat lines.
-
 - **Dynamic Editor → RMS Plots.** The page **Dynamic Plots** creates named plots, either *Time Series (Y vs Time)* or *X-Y Plot (Y vs X)*, that stay in the project.
 - **From a diagram.** In the RMS editor, right-click a connection and choose **Add to plot...**. This is the quickest way to plot the signal you are looking at.
 
-Plot these four signals:
+Plot these signals:
 
-| Device | Variable | Meaning | Expected without events |
-|---|---|---|---:|
-| Bus `Island PCC` | `Vm` | Island voltage | `0.9989 pu`, constant |
-| `agreggated RES` | `res_tr_w` | Frequency of the RES control frame, rad/s | `314.159` (50 Hz), constant |
-| `GFM Load` | `gfl_lag_w` | Frequency set by the load, rad/s | `314.159` (50 Hz), constant |
-| `GFM Load` | `gfl_vdc` | DC-link voltage | `1.0 pu`, constant |
+| Device | Variable | Meaning |
+|---|---|---|
+| Bus `Island PCC` | `Vm` | Island voltage |
+| `agreggated RES` | `res_tr_w` | Frequency of the RES control frame, rad/s (`314.159` is 50 Hz) |
+| `GFM Load` | `gfl_lag_w` | Frequency set by the load, rad/s |
+| `GFM Load` | `gfl_vdc` | DC-link voltage |
+| `agreggated RES` | `res_p` | Power delivered by the RES |
+| `GFM Load` | `breaker_closed_sy` | Close command of the breaker |
 
-All four must be flat lines. **Do not add events until this baseline is flat.** A drift without events means that the model does not start at an equilibrium: check the static data of Section 4, the connections and the saved models before going on.
+**The first half second is the check of the model.** Nothing happens before the first event, so every signal must be a flat line there: `0.9989 pu`, `314.159 rad/s`, `1.0 pu`. A drift before `0.5 s` means that the model does not start at an equilibrium: check the static data of Section 4, the connections and the saved models before reading anything else.
 
-## 13. Step 8 — Create the RMS events
-
-An RMS event changes a **parameter of a dynamic model** at a given time. It never changes a static property of the device.
-
-1. Open **Events → Add RMS event**. The left tree, **Parameters**, lists the devices by type and the parameters of their models.
-2. Select your events group. Drag a parameter from the tree onto the group, or press the **+** button of the page and fill the row.
-3. Create the six events of this table. The parameter names are exact and case-sensitive.
-
-   | Device | Parameter | Time | End time | Value | Transition type |
-   |---|---|---:|---:|---:|---|
-   | `GFM Load` | `power_command_dc` | `0.5` | `0.5` | `1.0` | `step` |
-   | `agreggated RES` | `res_tr_cg` | `2.0` | `2.0` | `0.0` | `step` |
-   | `agreggated RES` | `res_tr_cl` | `2.0` | `2.0` | `1.0` | `step` |
-   | `Parallel load` | `P0` | `3.0` | `3.1` | `-0.025` | `ramp` |
-   | `Parallel load` | `P0` | `3.4` | `3.5` | `0.0` | `ramp` |
-   | `GFM Load` | `sync_start_command_sy` | `4.0` | `4.0` | `1.0` | `step` |
-
-   ![The RMS Events page with the six events of the sequence](pics/open_rms_events_page.png)
-
-   **Force step** can stay unticked: every event time is a multiple of the time step, so each event already falls on a step. The tick in front of the group name is what makes the simulation use the group.
-
-4. Check the records under **Data → Dynamic → Rms Event** and save the circuit.
-
-What each event does:
-
-| Event | Effect |
-|---|---|
-| `power_command_dc = 1.0` | Asks the load for full demand. The DC-load control applies its own ramp, so the power rises over about 1.2 s instead of jumping |
-| `res_tr_cg = 0.0` and `res_tr_cl = 1.0` | Turn the grid-forming command of the RES off and its grid-following command on. Two internal slew limiters make the transfer last 0.5 s |
-| `P0 = -0.025`, ramp to 3.1 s | Connects the resistor: `0.025 pu` (`0.1 MW`) at 1 pu voltage. The value is negative because powers are injections |
-| `P0 = 0.0`, ramp to 3.5 s | Disconnects the resistor |
-| `sync_start_command_sy = 1.0` | Allows the load to start synchronising with the external grid |
-
-Three remarks:
-
-- The value of an event is the **new absolute value** of the parameter, not an increment.
-- `res_tr_cg` and `res_tr_cl` are the *commands*. The model also has `res_tr_kg` and `res_tr_kl`, which are the slew-limited *weights* that follow them. The events go on the commands.
-- The resistor uses a **ramp**. The island has no shunt element, so every node voltage is tied to the reactor currents of the converters: connecting a load in a single time step forces a current jump through those reactors and shows up as a one-sample voltage spike. A 100 ms ramp applies the same disturbance gently. Step 10 compares both.
-
-## 14. Step 9 — Run the sequence and read the results
-
-1. Keep the settings of Step 7 and run **Dynamic RMS Simulation** again. The simulation starts from the power flow; it does not continue the previous run.
-2. Plot the four signals of Step 7, plus `res_p` of the RES and `breaker_closed_sy` of the load.
+### 13.2. The sequence
 
 ![Reference response of the complete sequence](pics/reference_response.png)
 
@@ -567,26 +584,10 @@ Things worth noticing:
 
 The reference values were computed with a `0.001 s` step. Values depend slightly on the time step, mostly at the breaker closure: between `0.001 s` and `0.00025 s` the differences stay below `0.04 Hz` and `0.004 pu`. With the `0.0025 s` of Step 7 expect differences of that kind, a little larger.
 
-## 15. Step 10 — Try it yourself
+### 13.3. Choose the operating point for the small-signal study
 
-Each experiment changes one thing. Run the simulation again and compare with Step 9: keep a plot of the reference run, or use the **RMS Compare** page of the Dynamic Editor. The values quoted were obtained with a `0.001 s` step.
+The next study linearizes the model around **one** operating point, so the plots are where that point is chosen. It must be a steady state, and it should be the situation we care about.
 
-| Experiment | Change | What to look at | Reference result |
-|---|---|---|---|
-| Resistor as a step | Set both `P0` events to `step`, with *End time* equal to *Time* | Frequency of the RES between 3 and 3.6 s | RES frequency swings to `49.72–50.18 Hz` instead of `49.86–50.04 Hz`; one-sample voltage spikes down to `0.954 pu` |
-| Larger disturbance | Set the first `P0` event to `-0.05` | Load frequency and DC link | Load frequency down to `49.76 Hz`, DC link to `0.954 pu`; the breaker closes later, at about `6.23 s` |
-| Later synchronisation | Move `sync_start_command_sy` to `5.0 s` | Breaker closure | Closure moves by the same second, to about `7.04 s` |
-| No handover | Delete the two RES events | Frequencies and breaker | The RES keeps the island at exactly 50 Hz and the breaker does not close in the first 8 s |
-
-The last experiment is the reason for the whole demonstration. While the RES is the grid-forming device, its oscillator fixes the frequency of the island and the load cannot move the island phase towards the external grid. Only once the load forms the island can it steer the frequency and bring the two systems into synchronism.
-
-You can also edit a model parameter instead of an event: open the RES, double-click `RMS PLL`, change `pll_kp` in **General options**, press **Accept changes**, then **Save** the model and run again. Put the original value back afterwards.
-
-## 16. Step 11 — Small-Signal RMS analysis
-
-The small-signal study linearizes the assembled model around an operating point and returns its modes: for each one an eigenvalue `λ = σ + jω`, and the participation of every state in it. A negative `σ` means decay, the oscillation frequency is `|ω| / 2π`, and the damping ratio is `-σ / |λ|`.
-
-### 16.1. Which operating point
 
 The initial point is not the interesting one: at `0 s` the RES still forms the island and the load only draws its start-up power. The point this system was built for is the island **formed by the load, with the RES following it**. The event sequence holds that point in steady state twice:
 
@@ -600,9 +601,14 @@ The initial point is not the interesting one: at `0 s` the RES still forms the i
 | **`3.8 – 4.0 s`** | — | **Steady, same operating point** |
 | `4.0 s` onwards | Synchronizer active, then breaker closed | Frequency is being steered |
 
-The assessment time of this session is **`2.95 s`**. At that instant the largest state derivative is below `3e-3` per second, the frequency is `50.0000 Hz`, the DC voltage is `1.0000 pu`, the RES delivers `0.511 pu` and the load absorbs it. The modes computed at `3.95 s` are equal to five significant figures, which confirms that the point is stationary.
+The assessment time of this session is **`2.95 s`**, just before the resistor is connected. At that instant the largest state derivative is below `3e-3` per second, the frequency is `50.0000 Hz`, the DC voltage is `1.0000 pu`, the RES delivers `0.511 pu` and the load absorbs it. The modes computed at `3.95 s` are equal to five significant figures, which confirms that the point is stationary.
 
-### 16.2. Run it
+## 14. Step 9 — Small-Signal RMS analysis
+
+The small-signal study linearizes the assembled model around an operating point and returns its modes: for each one an eigenvalue `λ = σ + jω`, and the participation of every state in it. A negative `σ` means decay, the oscillation frequency is `|ω| / 2π`, and the damping ratio is `-σ / |λ|`.
+
+### 14.1. Run it
+
 
 1. In **Settings**, page **RMS Small-Signal**, set the **Assessment time** to `2.95`.
 2. Run **Simulations → Small-Signal RMS Simulation**.
@@ -617,62 +623,109 @@ The assessment time of this session is **`2.95 s`**. At that instant the largest
 
    Start with **Modes**, note the number of the mode with the smallest damping, and then read its column in **Participation Factors**.
 
-The study first simulates up to the assessment time with the events of the first ticked events group, and then linearizes the model at that instant. The events group must therefore be ticked: without events the model never leaves its initial point, and any assessment time returns the modes of Section 16.4.
+The study first simulates up to the assessment time with the events of the first ticked events group, and then linearizes the model at that instant. The events group must therefore be ticked: without events the model never leaves its initial point, and any assessment time returns the modes of Section 14.3.
 
-> **Older versions.** VeraGrid versions that do not apply the events in this study return the table of Section 16.4 for any assessment time. If your table does not show the `10.3 Hz` pair of Section 16.3, run [GFM_load_system_RMS.py](GFM_load_system_RMS.py), which attaches the events group itself:
+> **Older versions.** VeraGrid versions that do not apply the events in this study return the table of Section 14.3 for any assessment time. If your table does not show the `10.29 Hz` pair of Section 14.2, run [GFM_load_system_RMS.py](GFM_load_system_RMS.py), which attaches the events group itself:
 >
 > ```shell
 > python3 GFM_load_system_RMS.py
 > ```
 
-### 16.3. The modes at 2.95 s: load grid-forming, RES grid-following
+### 14.2. The modes at 2.95 s: load grid-forming, RES grid-following
 
-The model has 21 states, so there are 21 modes. None has a positive real part:
+Start with the **S-Domain Plot**: every mode is a point of the complex plane, and the dashed lines mark a damping ratio of 5 %.
 
-| Mode | Eigenvalue (1/s, rad/s) | Frequency | Damping ratio | Main states |
-|---|---|---:|---:|---|
-| 1 | `0` | — | — | `gfl_lag_th`: the island has no absolute angle reference |
-| 2 | `0` | — | — | An integrator decoupled from the other states (participation `1.0`) |
-| 3–4 | `-14.8 ± j64.6` | `10.3 Hz` | `0.22` | RES `pll_th` 0.25, `pll_xi` 0.24, `res_cc_xd` 0.13, `res_cc_xq` 0.09: the PLL of the RES and its current controller |
-| 5–6 | `-21.2 ± j20.4` | `3.25 Hz` | `0.72` | `res_osc_th`, `gfl_cc_xd`, `res_cc_xd` |
-| 7 | `-26.2` | — | — | `res_cc_xq` |
-| 8–9 | `-31.4 ± j314.2` | `50.0 Hz` | `0.10` | `res_va_idr`, `res_va_iqr`: virtual admittance of the RES, decoupled after the handover |
-| 10, 11 | `-44.8`, `-53.6` | — | — | `res_cc_xd`; `gfl_vdc` (DC link of the load) |
-| 12–13 | `-97.3 ± j100.0` | `15.9 Hz` | `0.70` | PLL at the load terminal |
-| 14–15 | `-100.0 ± j100.0` | `15.9 Hz` | `0.707` | PLL on the external grid |
-| 16–17 | `-185.5 ± j340.4` | `54.2 Hz` | `0.48` | `gfl_va_idr`, `gfl_va_iqr`: virtual admittance of the load |
-| 18–19 | `-722.0 ± j168.4` | `26.8 Hz` | `0.97` | `gfl_id`, `gfl_iq` |
-| 20–21 | about `-2.7e7` | — | — | Converter currents, very fast |
+![S-Domain plot of the modes at 2.95 s](pics/s_domain_plot.png)
+
+Every point is on the left of the imaginary axis, so the operating point is stable. The pair nearest to the dashed lines at the top and bottom of the picture is at `50 Hz`; zooming towards the origin and hovering over a point shows which mode it is:
+
+![S-Domain plot zoomed near the origin, with mode 10 identified](pics/s_domain_plot_mode_10_highlighted.png)
+
+The oscillatory mode closest to the 5 % lines in this region is **mode 10**, at `-14.83 + j64.63`. The tables say what it is.
+
+
+The model has 21 states, so there are 21 modes, numbered from 0 as in the **Modes** table. None has a positive real part. The last column gives the largest values of that mode's column in **Participation Factors**, with the state names as the table shows them:
+
+| Mode | Real (1/s) | Imaginary (rad/s) | Frequency | Damping ratio | Largest participation factors |
+|---|---:|---:|---:|---:|---|
+| 0 | `-2.69e7` | `0` | — | `1.00` | `res_id2` 0.57, `gfl_id7` 0.37, `gfl_iq7` 0.06 |
+| 1 | `-2.66e7` | `0` | — | `1.00` | `res_iq2` 0.56, `gfl_iq7` 0.36, `gfl_id7` 0.06 |
+| 2–3 | `-722.00` | `±168.39` | `26.80 Hz` | `0.974` | `gfl_iq7` 0.24, `gfl_id7` 0.23, `gfl_va_iqr9` 0.15, `gfl_va_idr8` 0.14, `res_id2` 0.10 |
+| 4–5 | `-185.48` | `±340.44` | `54.18 Hz` | `0.478` | `gfl_va_iqr9` 0.27, `gfl_va_idr8` 0.27, `res_iq2` 0.11, `pll_th4` 0.10, `res_id2` 0.09 |
+| 6–7 | `-31.42` | `±314.16` | `50.00 Hz` | `0.100` | `res_va_idr3` 0.50, `res_va_iqr4` 0.50 |
+| 8–9 | `-97.33` | `±99.96` | `15.91 Hz` | `0.698` | `res_osc_th3` 0.50, `pll_th10` 0.50 (see the note below) |
+| **10–11** | **`-14.83`** | **`±64.63`** | **`10.29 Hz`** | **`0.224`** | **`pll_th4` 0.25, `pll_xi5` 0.24, `res_cc_xd1` 0.13, `res_cc_xq1` 0.10, `gfl_cc_xq6` 0.07** |
+| 12 | `0` | `0` | — | — | `gfl_lag_th6` 1.00 |
+| 13–14 | `-21.20` | `±20.39` | `3.25 Hz` | `0.721` | `gfl_cc_xq6` 0.35, `gfl_cc_xd5` 0.23, `res_cc_xd1` 0.14, `res_cc_xq1` 0.11 |
+| 15 | `-26.20` | `0` | — | `1.00` | `res_cc_xq1` 0.51, `gfl_cc_xd5` 0.18, `res_cc_xd1` 0.17 |
+| 16 | `-53.58` | `0` | — | `1.00` | `gfl_vdc8` 0.72, `res_cc_xd1` 0.09, `gfl_lag_th6` 0.07 |
+| 17 | `-44.77` | `0` | — | `1.00` | `res_cc_xd1` 0.31, `res_cc_xq1` 0.23, `gfl_vdc8` 0.16, `gfl_lag_th6` 0.11 |
+| 18–19 | `-99.97` | `±100.00` | `15.92 Hz` | `0.707` | `pll_xi10` 0.50, `pll_th_grid9` 0.50 |
+| 20 | `0` | `0` | — | — | `pll_xi11` 1.00 (see the note below) |
+
+Which block each state belongs to:
+
+| States | Device and block |
+|---|---|
+| `res_cc_xd1`, `res_cc_xq1` | RES, current controller |
+| `res_id2`, `res_iq2` | RES, electrical plant (reactor currents) |
+| `res_osc_th3` | RES, internal oscillator |
+| `res_va_idr3`, `res_va_iqr4` | RES, virtual admittance |
+| `pll_th4`, `pll_xi5` | RES, PLL |
+| `gfl_cc_xd5`, `gfl_cc_xq6` | Load, current controller |
+| `gfl_lag_th6` | Load, LAGFM controller (the angle of the load) |
+| `gfl_id7`, `gfl_iq7`, `gfl_vdc8` | Load, electrical plant (reactor currents and DC voltage) |
+| `gfl_va_idr8`, `gfl_va_iqr9` | Load, virtual admittance |
+| `pll_th_grid9`, `pll_xi10` | Load, PLL of the external grid |
+| `pll_th10`, `pll_xi11` | Load, PLL of its own terminal |
+
+![Participation factors, with the largest value of mode 10 highlighted](pics/participation_factors_mode_10_highlighted.png)
 
 How to read the participation factors:
 
-- **Each column of participation factors belongs to one mode and adds up to one.** A state with `0.5` owns half of that mode. Two states with `0.5` each, such as the angle and the integrator of a measuring PLL, are a second-order loop that nothing else touches.
-- **A mode spread over several blocks is an interaction.** The pair at `10.3 Hz` has half of its participation in the PLL of the RES (`pll_th`, `pll_xi`) and almost a quarter in the current controller of the RES (`res_cc_xd`, `res_cc_xq`). It is the least damped mode that matters (damping `0.22`), and it is the one we excite in Step 12.
-- **Compare with the same block elsewhere.** The two other PLLs only measure, so they keep their design values: `15.9 Hz`, damping `0.70`. The PLL of the RES has the same gains; what moved its mode to `10.3 Hz` and `0.22` is that the converter it steers changes the very voltage it measures.
-- **A mode owned by one block that is out of the loop does not shape the response.** The `50 Hz` pair belongs only to the virtual admittance of the RES, which the handover has disconnected from the control.
-- **The two modes at the origin are not instabilities**: one is the free angle of an island (`gfl_lag_th`), the other an integrator that no other state takes part in.
+- **Each column belongs to one mode and adds up to one.** A state with `0.5` owns half of that mode. Two states with `0.5` each, such as the angle and the integrator of a measuring PLL (modes 18–19), are a second-order loop that nothing else touches.
+- **A mode spread over several blocks is an interaction.** Modes 10–11, at `10.29 Hz`, have half of their participation in the PLL of the RES (`pll_th4`, `pll_xi5`) and almost a quarter in the current controller of the RES (`res_cc_xd1`, `res_cc_xq1`). It is the least damped mode that matters (damping `0.224`), and it is the one we excite in Step 10.
+- **Compare with the same block elsewhere.** The two PLLs of the load only measure, so they keep their design values: `15.9 Hz`, damping `0.70`. The PLL of the RES has the same gains; what moved its mode to `10.29 Hz` and `0.224` is that the converter it steers changes the very voltage it measures.
+- **A mode owned by one block that is out of the loop does not shape the response.** Modes 6–7 (`50 Hz`, damping `0.10`) belong only to the virtual admittance of the RES, which the handover has disconnected from the control.
+- **The very fast modes 0–1 are the reactor currents** of the two converters. The island has no shunt element, so the two currents are tied together almost algebraically; a real part of `-2.7e7` means they settle instantly at the time scale of this model.
+- **The two modes at the origin are not instabilities.** Mode 12 is the free angle of an island that has no external reference (`gfl_lag_th6`). Mode 20 is an integrator that no other state takes part in.
 
-### 16.4. The modes at 0 s: RES grid-forming
+> **A labelling detail.** The internal oscillator of the RES, `res_osc_th3`, is a pure integrator and its row of the state matrix is empty: it is the state that owns the zero mode 20. The pair 8–9 is the PLL of the load terminal, `pll_th10` and `pll_xi11`. In the participation table of the VeraGrid version used here, the rows of `res_osc_th3` and `pll_xi11` appear exchanged, which is why `res_osc_th3` shows up in modes 8–9 and `pll_xi11` in mode 20.
 
-For comparison, set the assessment time to `0` and run the study again. This is the initial point:
+### 14.3. The modes at 0 s: RES grid-forming
 
-| Mode | Eigenvalue (1/s, rad/s) | Frequency | Damping ratio | Main states |
-|---|---|---:|---:|---|
-| 1 | `0` | — | — | Decoupled integrator |
-| 2–3 | `-12.9 ± j317.7` | `50.6 Hz` | `0.04` | Virtual admittance and reactor currents of the load |
-| 4–5 | `-22.7 ± j11.0` | `1.74 Hz` | `0.90` | Current controller of the load, `gfl_lag_th` |
-| 6–7 | `-30.3 ± j4.7` | `0.75 Hz` | `0.99` | Current controller of the RES |
-| 8, 9 | `-43.5`, `-56.6` | — | — | `gfl_lag_th`, `gfl_vdc` |
-| 10–15 | three pairs at about `-99.9 ± j100.0` | `15.9 Hz` | `0.707` | One pair per PLL; each PLL only measures |
-| 16–21 | from `-652` to very fast | — | — | Fast, well damped electrical and control modes |
 
-The `10.3 Hz` pair does not exist here: while the RES forms the island its PLL is not in the loop, so it sits with the other two at `15.9 Hz`. The mode appears only after the handover. **A small-signal result belongs to one operating point and one control mode.**
+For comparison, set the assessment time to `0` and run the study again. This is the initial point, where the RES still forms the island:
 
-## 17. Step 12 — Excite a mode with an event
+| Mode | Real (1/s) | Imaginary (rad/s) | Frequency | Damping ratio | Largest participation factors |
+|---|---:|---:|---:|---:|---|
+| 0–1 | `-2.69e7` | `±818.96` | `130.34 Hz` | `1.000` | `res_id2` 0.29, `res_iq2` 0.29, `gfl_id7` 0.21, `gfl_iq7` 0.21 |
+| 2–3 | `-1994.58` | `±218.30` | `34.74 Hz` | `0.994` | `res_va_idr3` 0.40, `res_va_iqr4` 0.40, `res_id2` 0.08, `res_iq2` 0.08 |
+| 4–5 | `-652.23` | `±244.04` | `38.84 Hz` | `0.937` | `gfl_va_iqr9` 0.26, `gfl_va_idr8` 0.26, `gfl_id7` 0.17, `gfl_iq7` 0.17 |
+| 6–7 | `-12.94` | `±317.71` | `50.56 Hz` | `0.041` | `gfl_va_iqr9` 0.21, `gfl_va_idr8` 0.20, `gfl_id7` 0.11, `gfl_iq7` 0.11, `res_id2` 0.11 |
+| 8 | `-56.59` | `0` | — | `1.00` | `gfl_vdc8` 0.58, `gfl_lag_th6` 0.26, `gfl_cc_xq6` 0.06 |
+| 9 | `-43.47` | `0` | — | `1.00` | `gfl_lag_th6` 0.33, `gfl_vdc8` 0.33, `gfl_cc_xq6` 0.14, `gfl_cc_xd5` 0.10 |
+| 10–11 | `-30.32` | `±4.71` | `0.75 Hz` | `0.988` | `res_cc_xq1` 0.44, `res_cc_xd1` 0.43, `gfl_lag_th6` 0.06 |
+| 12–13 | `-22.66` | `±10.96` | `1.74 Hz` | `0.900` | `gfl_cc_xd5` 0.41, `gfl_cc_xq6` 0.37, `gfl_lag_th6` 0.15 |
+| 14–15 | `-99.92` | `±100.00` | `15.92 Hz` | `0.707` | `pll_th4` 0.50, `pll_xi5` 0.50 |
+| 16–17 | `-99.88` | `±100.00` | `15.92 Hz` | `0.707` | `res_osc_th3` 0.50, `pll_th10` 0.50 (see the note of Section 14.2) |
+| 18–19 | `-99.97` | `±100.00` | `15.92 Hz` | `0.707` | `pll_th_grid9` 0.50, `pll_xi10` 0.50 |
+| 20 | `0` | `0` | — | — | `pll_xi11` 1.00 (see the note of Section 14.2) |
 
-The small-signal study says which mode is the weakest and which states own it. The participation factors point at the PLL of the RES, so its proportional gain `pll_kp` is the natural parameter to try.
+What changes with respect to `2.95 s`:
 
-### 17.1. What the small-signal study predicts
+- **The `10.29 Hz` pair does not exist.** While the RES forms the island its PLL is not in the loop: modes 14–15 are the PLL alone (`0.50` and `0.50`), at its design value. The interaction appears only after the handover.
+- **The weakest pair is another one.** Modes 6–7, at `50.56 Hz` with damping `0.041`, are spread over the virtual admittances and the reactor currents of both converters: two grid-forming converters interacting through the line between them.
+- **Only one mode is at the origin.**
+
+**A small-signal result belongs to one operating point and one control mode.** If your table at `2.95 s` looks like this one, the RES has not handed over: check the two events of the RES in Step 6.
+
+## 15. Step 10 — Excite the mode with an event
+
+The small-signal study says which mode is the weakest and which states own it. The participation factors of mode 10 point at the PLL of the RES (`pll_th4` 0.25, `pll_xi5` 0.24), so its proportional gain `pll_kp` is the natural parameter to try.
+
+### 15.1. What the small-signal study predicts
+
 
 The same study, repeated at `2.95 s` with other values of `pll_kp` of the RES:
 
@@ -685,81 +738,130 @@ The same study, repeated at `2.95 s` with other values of `pll_kp` of the RES:
 | `35` | `+2.0 ± j68.7` | `10.9 Hz` | `-0.03` | **Unstable** |
 | `15` | `+5.4 ± j68.8` | `10.9 Hz` | `-0.08` | **Unstable** |
 
-Only this pair moves. The pair at `3.2 Hz` stays at `-21 ± j20`, and the two measuring PLLs do not change, because the event touches only the PLL of the RES. With `pll_kp = 15` the prediction is an oscillation at about `10.9 Hz` that grows with `e^(5.4 t)`: it doubles every `0.13 s`.
+Only this pair moves. Modes 13–14 stay at `-21 ± j20`, and the two measuring PLLs do not change, because the event touches only the PLL of the RES. With `pll_kp = 15` the prediction is an oscillation at about `10.9 Hz` that grows with `e^(5.4 t)`: it doubles every `0.13 s`.
 
 The other parameters of the weak mode behave as expected: a larger `pll_ki` raises its frequency (`15.5 Hz` with `30000`) and leaves its damping near `0.22`. Gains of the load (`gfl_lag_kp`, `k_p_dc`) move it only slightly, which agrees with their small participation.
 
-### 17.2. The event
+### 15.2. A second events group
 
-1. In the **RMS Events** page, add a seventh event to the group:
+The experiment gets its own events group, so that the reference sequence stays untouched. It only needs the events that bring the system to the operating point of Step 9, plus the change of gain:
+
+1. In the **RMS Events** page, press **Create an event group** and name it `mode_excitation`.
+2. Add these four events to it:
 
    | Device | Parameter | Time | End time | Value | Transition type |
    |---|---|---:|---:|---:|---|
+   | `GFM Load` | `load_power_setpoint` | `0.5` | `0.5` | `1.0` | `step` |
+   | `agreggated RES` | `res_gfl_mode_cmd` | `2.0` | `2.0` | `1.0` | `step` |
+   | `agreggated RES` | `res_gfm_mode_cmd` | `2.0` | `2.0` | `0.0` | `step` |
    | `agreggated RES` | `pll_kp` | `2.6` | `2.6` | `15` | `step` |
 
-   `GFM Load` has two parameters with the same name, one per PLL. Take the one of the RES, under **Generator**.
+   `GFM Load` also has parameters called `pll_kp`, one per PLL. Take the one of the RES, under **Generator**.
 
-2. In **Settings → RMS Dynamics**, set the **Time step** to `0.001 s`. Section 17.4 explains why.
-3. Run **Dynamic RMS Simulation** and plot `pll_w` of `agreggated RES` (divide by `2π` for hertz), or `res_tr_w`.
+3. Untick `sim1` and tick `mode_excitation`.
 
-At `2.6 s` the handover has finished and the RES follows the island, so the gain changes at a quiet moment. A change of gain is not a disturbance: it does not move the operating point. What it changes is how the system answers to the next disturbance, however small.
+   ![The RMS Events page with the two groups; only mode_excitation is ticked](pics/events_page_with_oscillatori_event_group.png)
 
-### 17.3. What the simulation shows
+4. Run **Dynamic RMS Simulation** and plot `pll_w` and `res_tr_w` of `agreggated RES` and `gfl_lag_w` of `GFM Load` in one plot.
 
-![Frequency measured by the PLL of the RES with and without the event on pll_kp](pics/pll_mode_excitation.png)
+At `2.6 s` the handover has finished and the RES follows the island, so the gain changes at a quiet moment. A change of gain is not a disturbance: it does not move the operating point. What it changes is how the system answers to whatever small imbalance is left.
 
-*Figure 3. Frequency measured by the PLL of the RES. Blue: reference sequence. Orange: `pll_kp = 15` from `2.6 s`, `0.001 s` step. Green: the same event with a `0.0025 s` step.*
+The small-signal study uses the first ticked group. Run it again with `mode_excitation` ticked and the assessment time still at `2.95 s`: modes 10–11 are now at `+5.44 ± j68.74`, on the right of the imaginary axis.
 
-| | Small-signal prediction | Time-domain simulation, `0.001 s` step |
-|---|---|---|
-| Frequency of the oscillation | `10.9 Hz` | `11.1 Hz` |
-| Growth rate | `+5.4 1/s` | `+3.3 1/s` between `2.6` and `3.0 s` |
-| Outcome | Unstable | Grows from `±0.01 Hz` to about `±0.6 Hz`, then stays there |
+### 15.3. What the simulation shows
 
-- **The mode is the one the study named.** The oscillation has the predicted frequency and it appears in the states with the largest participation: the frequency and the angle of the RES PLL.
-- **The resistor at `3.0 s` is what makes it visible quickly.** Before it, the oscillation grows from the small residue of the handover; the connection of the resistor gives it a larger starting amplitude.
-- **The linear model predicts the growth, not the end.** After about `4.5 s` the amplitude stops growing and the oscillation becomes sustained, at about `11.5 Hz`: the nonlinear parts of the model bound it. A linear analysis cannot see that.
-- **The breaker never closes.** The synchroniser asks for phase and frequency differences within tolerance for `0.5 s`, and the island never gives it that. One badly tuned gain in the grid-following converter prevents the reconnection of the whole island.
+![The three frequencies of the island with the mode_excitation group](pics/w_plot_after_mode_excitation.png)
 
-### 17.4. Why the time step matters here
+Up to `2.6 s` the response is the one of Step 8: the demand ramp of the load, then the handover of the RES. From `2.6 s` on, an oscillation appears in the frequency of the RES and does not go away quickly. A zoom shows what it is:
 
-The green curve of Figure 3 is the same event with the `0.0025 s` step of Step 7. The oscillation is there, at `11 Hz`, but it does not grow, and the breaker closes at `6.06 s` as if the system were stable.
+![Zoom of the oscillation between 2.94 s and 3.42 s](pics/w_plot_zoom_to_see_freq_oscillations.png)
+
+- **The frequency is the one the study named.** Five periods fit in `0.455 s`: `11.0 Hz`, for a prediction of `10.9 Hz`.
+- **It appears where the participation factors said.** The oscillation is large in `pll_w` and `res_tr_w`, the frequency measured by the PLL of the RES (in grid-following mode the two signals are the same, so one curve hides the other). It is about five times smaller in `gfl_lag_w`, the frequency of the load, which is dragged along.
+- **Nothing was disturbed.** No load was connected and no setpoint was changed after `2.6 s`: the small residue of the handover is enough to start it.
+
+But the plot shows an oscillation that slowly *decays*, and the study predicted one that *grows*. The reason is the time step.
+
+### 15.4. Why the time step matters here
 
 The implicit Euler method damps every oscillation a little. For a mode of angular frequency `ω` and a step `h`, it adds about `-ω² h / 2` to the real part:
 
 | Time step | Numerical damping at `68.8 rad/s` | Real part seen by the simulation | |
 |---:|---:|---:|---|
 | `0.0025 s` | `-5.9 1/s` | `5.4 - 5.9 = -0.5 1/s` | Looks stable |
-| `0.001 s` | `-2.4 1/s` | `5.4 - 2.4 = +3.0 1/s` | Grows; the simulation gives `+3.3` |
+| `0.001 s` | `-2.4 1/s` | `5.4 - 2.4 = +3.0 1/s` | Grows; the simulation gives `+3.4` |
 | `0.00025 s` | `-0.6 1/s` | `+4.8 1/s` | Close to the prediction |
 
 The small-signal study has no time step, so it gives the real part of the model itself. **When a time-domain simulation and a small-signal study disagree about a lightly damped mode, check the time step before doubting either of them.** A step that is fine for the reference sequence, whose weakest mode has a real part of `-14.8`, is too coarse to judge a mode near the stability limit.
 
-### 17.5. Variations
+Set the **Time step** to `0.001 s` in **Settings → RMS Dynamics** and run again:
 
-| Change | Prediction | What to look at |
-|---|---|---|
-| `pll_kp = 70` instead of `15` | `-3.8 ± j67.9`: stable, damping `0.06` | A ringing at `10.8 Hz` after each resistor event that takes several tenths of a second to die out; the breaker closes |
-| `pll_kp = 35` | `+2.0 ± j68.7`: slowly unstable | Needs a `0.0005 s` step to grow; the amplitude reaches about `±0.3 Hz` by `5 s` |
-| Put `pll_kp` back to `141.4` with one more event at `5.0 s` | The mode is stable again | Whether the oscillation dies out and the breaker closes later |
+![Frequency measured by the PLL of the RES with the two time steps](pics/pll_mode_excitation.png)
 
-## 18. Optional — Export a block and rebuild a device
+*Figure 3. Frequency measured by the PLL of the RES with the `mode_excitation` group, computed with the two time steps.*
 
-### 18.1. Export your own `.vgblock`
+| | Small-signal prediction | `0.0025 s` step | `0.001 s` step |
+|---|---|---|---|
+| Frequency of the oscillation | `10.9 Hz` | `11.0 Hz` | `11.0 Hz` |
+| Growth rate | `+5.4 1/s` | `-0.5 1/s` | `+3.4 1/s` |
+| Outcome | Unstable | Decays from `±0.0025 Hz` | Grows to about `±0.57 Hz` by `4.5 s`, then stays there |
+
+- **The linear model predicts the growth, not the end.** With the `0.001 s` step the amplitude stops growing at about `±0.57 Hz` and the oscillation becomes sustained, at about `11.4 Hz`: the nonlinear parts of the model bound it. A linear analysis cannot see that.
+- **An island like this cannot be reconnected.** The synchroniser asks for phase and frequency differences within tolerance for `0.5 s`, and a frequency that swings by more than half a hertz never gives it that. One badly tuned gain in the grid-following converter is enough.
+
+
+### 15.5. The other direction: add damping to the mode
+
+The same reading tells how to make the mode *more* damped. The states with the largest participation in modes 10–11 are those of the PLL of the RES, so its gains are again the place to act. The study at `2.95 s` with other values:
+
+| Change in the PLL of the RES | Modes 10–11 | Frequency | Damping ratio |
+|---|---|---:|---:|
+| Design: `pll_kp = 141.4`, `pll_ki = 14138` | `-14.83 ± j64.63` | `10.29 Hz` | `0.224` |
+| `pll_kp = 200` | `-22.81 ± j60.32` | `9.60 Hz` | `0.354` |
+| `pll_kp = 300` | `-34.01 ± j50.44` | `8.03 Hz` | `0.559` |
+| `pll_ki = 7000` | `-11.61 ± j46.15` | `7.34 Hz` | `0.244` |
+
+- **The proportional gain is the damping handle.** Doubling `pll_kp` takes the damping from `0.22` to about `0.56`. The integral gain mostly moves the frequency.
+- **Watch the other modes.** With `pll_kp = 300` modes 4–5 move from `-185 ± j340` (damping `0.478`) to `-164 ± j403` (damping `0.378`): a faster PLL starts to interact with the virtual admittance of the load. Damping one mode can cost damping in another, which is why the whole table is read again after every change.
+- **A weak mode that is out of the loop needs no action.** Modes 6–7 (`50 Hz`, damping `0.10`) belong only to the virtual admittance of the RES. Its virtual resistance `res_va_r` sets their damping (`0.03` instead of `0.01` gives `0.287`), but in grid-following operation nothing changes in the response.
+
+To try it, replace the value of the `pll_kp` event by `300`, run the small-signal study again and check that modes 10–11 have moved to the left.
+
+Tick `sim1` again and untick `mode_excitation` before going on.
+
+## 16. Optional — Try it yourself
+
+
+Each experiment changes one thing. Run the simulation again with the group `sim1` and compare with Step 8: keep a plot of the reference run, or use the **RMS Compare** page of the Dynamic Editor. The values quoted were obtained with a `0.001 s` step.
+
+| Experiment | Change | What to look at | Reference result |
+|---|---|---|---|
+| Resistor as a step | Set both `P0` events to `step`, with *End time* equal to *Time* | Frequency of the RES between 3 and 3.6 s | RES frequency swings to `49.72–50.18 Hz` instead of `49.86–50.04 Hz`; one-sample voltage spikes down to `0.954 pu` |
+| Larger disturbance | Set the first `P0` event to `-0.05` | Load frequency and DC link | Load frequency down to `49.76 Hz`, DC link to `0.954 pu`; the breaker closes later, at about `6.23 s` |
+| Later synchronisation | Move `sync_start_command_sy` to `5.0 s` | Breaker closure | Closure moves by the same second, to about `7.04 s` |
+| No handover | Delete the two RES events | Frequencies and breaker | The RES keeps the island at exactly 50 Hz and the breaker does not close in the first 8 s |
+
+The last experiment is the reason for the whole demonstration. While the RES is the grid-forming device, its oscillator fixes the frequency of the island and the load cannot move the island phase towards the external grid. Only once the load forms the island can it steer the frequency and bring the two systems into synchronism.
+
+You can also edit a model parameter instead of an event: open the RES, double-click `RMS PLL`, change `pll_kp` in **General options**, press **Accept changes**, then **Save** the model and run again. Put the original value back afterwards.
+
+## 17. Optional — Export a block and rebuild a device
+
+### 17.1. Export your own `.vgblock`
 
 1. In an RMS editor, select one or several blocks.
 2. Press **Export selected models** in the editor toolbar. The dialog **Export Symbolic Template** asks for the device type and a comment.
-3. Choose a file name. The result is a `.vgblock` archive that anyone can import as in Step 2.
+3. Choose a file name. The result is a `.vgblock` archive that anyone can import as in Step 3.
 
 Use the device type `NoDevice` for an internal block such as a controller, and the type of the physical device for a complete model.
 
-### 18.2. Rebuild a device from its blocks
+### 17.2. Rebuild a device from its blocks
 
 The starting case gave us the two converters almost complete. [docs/block_reference.md](docs/block_reference.md) has what is needed to build them again: the ports and parameters of every block and the port-to-port wiring tables, 25 connections for the RES and 29 for the grid-forming load.
 
-Work on a copy of the completed case. Export the blocks of one converter as in Section 18.1, press **Delete all** on its page, and build the model again from your archives. Do one device at a time, save often, and compare your result with `system/complete_RMS_GFMload_case.veragrid`.
+Work on a copy of the completed case. Export the blocks of one converter as in Section 17.1, press **Delete all** on its page, and build the model again from your archives. Do one device at a time, save often, and compare your result with `system/complete_RMS_GFMload_case.veragrid`.
 
-## 19. Troubleshooting
+## 18. Troubleshooting
 
 | Symptom | Check or action |
 |---|---|
@@ -768,38 +870,38 @@ Work on a copy of the completed case. Export the blocks of one converter as in S
 | Edits disappear after closing the editor | Press **Accept changes** in Block properties, then **Save** in the editor, then save the circuit |
 | `Interconnection out` does not list the grid-forming load | Save the model of the load: a published signal is visible only after its model has been saved |
 | A Measurements block cannot be edited | Remove its connections first, configure the bus, then connect it again |
-| *Failed to evaluate explicit init equation ... with unresolved vars* | An input used for initialization is not connected. In the converters these are `th0`, `ed0` and `eq0`, which go from the electrical plant to the oscillator or LAGFM block and to the current controller |
+| Two variables with the same name in **Validate** | The new PLL of the load still has the output names of the archive: rename them as in Section 10.3 |
+| *Failed to evaluate explicit init equation ... with unresolved vars* | An input used for initialization is not connected. In the load, check the two signal pairs of Section 10.4; in the converters, `th0`, `ed0` and `eq0`, which go from the electrical plant to the oscillator or LAGFM block and to the current controller |
 | *RMS Newton correction budget exhausted* during the demand ramp, with the load voltage falling | A line reactance is wrong. Line `R` and `X` are in per unit: `island line` must have `X = 0.02`, not `2.0` |
-| The baseline without events is not flat | Check the RES `Vset` and the load `P`, `Q` of Section 4, the power-flow tolerance and that every model was saved |
-| The RES frequency does not follow the island after 2.5 s | The two RES events are missing or target the wrong parameter |
+| The signals are not flat before `0.5 s` | Check the RES `Vset` and the load `P`, `Q` of Section 4, the power-flow tolerance and that every model was saved |
+| The RES frequency does not follow the island after 2.5 s | Check the two RES events: `res_gfm_mode_cmd` must go to `0` and `res_gfl_mode_cmd` to `1` |
 | Nothing happens at an event time | Check the device, the exact parameter name and that the events group is ticked |
-| The resistor has no effect | The value must be negative (`-0.025`), the event must target `P0`, and the template must be **Constant impedance load** |
-| The breaker never closes | Check the four connections of Step 3 and the model of Step 4, the `sync_start_command_sy` event and that the RES has handed over; see the last experiment of Step 10. With the event of Step 12 it is the expected result |
+| The resistor has no effect | The value must be negative (`-0.025`), the event must target `P0`, and the block must be **Constant impedance load** |
+| The breaker never closes | Check the connections of Steps 4 and 5, the `sync_start_command_sy` event and that the RES has handed over; see the last experiment of Section 16. With the `mode_excitation` group there is no synchronisation event, so it stays open |
 | The breaker closes immediately at 4 s | The close command is driven by an event instead of the synchroniser. No event should target the breaker |
-| The oscillation of Step 12 does not grow | The time step is too large: use `0.001 s` or less (Section 17.4) |
-| The small-signal table does not show the `10.3 Hz` pair | The study was linearized at the initial point: tick the events group and check the assessment time; see also the note of Section 16.2 |
+| The small-signal table at `2.95 s` looks like the one of Section 14.3 | The RES has not handed over: check its two events and that the events group is ticked; see also the note of Section 14.1 |
+| The small-signal study does not show the unstable pair of Step 10 | The study uses the first ticked group: untick `sim1` and tick `mode_excitation` |
+| The oscillation of Step 10 decays instead of growing | The time step is too large: use `0.001 s` (Section 15.4) |
 | The simulation is slow | The run time grows with the number of steps. A `0.0025 s` step is enough for the reference sequence |
 | Log lines *API-object initial value overrides the model-template fallback* | Information only: the `Line` model took its values from the static line |
 
-## 20. Final checklist
+## 19. Final checklist
 
 ### Models
 
 - [ ] Work started from `system/RMS_GFMload_case.veragrid` and is saved as a personal copy.
-- [ ] `island line` has a `Line` block from the Library between its network ports.
+- [ ] `Parallel load` has a **Constant impedance load** block from the Library between its network ports.
+- [ ] `island line` points to the catalogue template **Line**.
 - [ ] `RMS PLL` and `RMS breaker switch` were imported from their `.vgblock` archives.
-- [ ] The external-grid PLL of the load reads `Vm` and `Va` of `External grid` through a Measurements block and feeds `grid_pll_th` and `grid_pll_w` of the synchroniser.
 - [ ] The breaker switch is connected to the eight network ports, and a rate limiter with `gradmax = 20`, `gradmin = -20` feeds its engagement input.
 - [ ] `breaker_closed_sy` reaches the rate limiter through an Interconnection out block.
-- [ ] `Parallel load` points to the catalogue template **Constant impedance load**.
+- [ ] The external-grid PLL of the load reads `Vm` and `Va` of `External grid` through a Measurements block; its outputs are `pll_th_grid` and `pll_w_grid` and reach the synchroniser through signal pairs.
 - [ ] Every edited model was saved to its device, and the circuit was saved.
 
 ### Studies
 
+- [ ] **Six events** in the group `sim1`, with the resistor events as ramps.
 - [ ] **Power Flow** converged with tolerance `1e-12`; the island PCC is at `0.9989 pu`.
-- [ ] **First RMS simulation**, without events: flat voltage, frequency and DC link.
-- [ ] **Six events** in one ticked group, with the resistor events as ramps.
-- [ ] **Second RMS simulation**: demand ramp, RES handover, disturbance, synchronisation and breaker closure at about 6.04 s.
-- [ ] At least one experiment of Step 10 was run and compared.
-- [ ] **Small-Signal RMS**: 21 modes, none unstable; at `2.95 s` the weakest pair is the PLL of the RES at `10.3 Hz`, damping `0.22`.
-- [ ] **Mode excitation**: with `pll_kp = 15` on the RES from `2.6 s` and a `0.001 s` step, an oscillation of about `11 Hz` grows and the breaker does not close.
+- [ ] **RMS simulation**: flat start, demand ramp, RES handover, disturbance, synchronisation and breaker closure at about 6.04 s.
+- [ ] **Small-Signal RMS** at `2.95 s`: 21 modes, none unstable; the weakest pair that matters is the PLL of the RES (modes 10–11, `10.29 Hz`, damping `0.224`).
+- [ ] **Mode excitation**: group `mode_excitation` with `pll_kp = 15` on the RES from `2.6 s`; an oscillation of `11 Hz` appears in the frequency of the RES, and with a `0.001 s` step it grows.

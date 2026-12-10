@@ -2,7 +2,7 @@
 
 This page lists every GridForLoads block of the case: its source, ports, parameters and states, and the connections needed to assemble the two converters and the breaker from their component blocks.
 
-Use it to check a port during the session, or to rebuild a device from nothing afterwards ([Section 18.2 of the practical session](../RMS_GFM_load_practical_session.md#182-rebuild-a-device-from-its-blocks)).
+Use it to check a port during the session, or to rebuild a device from nothing afterwards ([Section 17.2 of the practical session](../RMS_GFM_load_practical_session.md#172-rebuild-a-device-from-its-blocks)).
 
 - [Conventions](#conventions)
 - [Archives](#archives)
@@ -30,7 +30,7 @@ Two blocks are supplied as `.vgblock` archives in the folder `vgblocks`, because
 | `RMS_PLL_block.vgblock` | `RMS PLL` | `NoDevice` |
 | `RMS_synchronization_breaker.vgblock` | `RMS breaker switch` | `NoDevice` |
 
-The other GridForLoads blocks are already placed inside the two cases of the folder `system`. To reuse one elsewhere, export it from its editor page (Section 18.1 of the practical session).
+The other GridForLoads blocks are already placed inside the two cases of the folder `system`. To reuse one elsewhere, export it from its editor page (Section 17.1 of the practical session).
 
 The external source, the two lines, the resistor and the rate limiter of the breaker are not archives. They come from the VeraGrid library:
 
@@ -80,9 +80,9 @@ Seven blocks. Device type of the complete model: Generator.
 | Virtual admittance | `res_va_vdr`, `res_va_vqr` | `1.4142`, `0` | Voltage reference in `dq` |
 | Virtual admittance | `res_va_r`, `res_va_x` | `0.01`, `0.10` | Virtual resistance and reactance, pu |
 | Virtual admittance | `res_va_wb` | `314.159` | Base angular frequency |
-| Mode transition | `res_tr_cg` | `1.0` | Grid-forming command (event target) |
-| Mode transition | `res_tr_cl` | `0.0` | Grid-following command (event target) |
-| Mode transition | `res_tr_sr` | `2.0` | Slew rate of the mode weights, pu/s |
+| Mode transition | `res_gfm_mode_cmd` | `1.0` | Grid-forming command (event target) |
+| Mode transition | `res_gfl_mode_cmd` | `0.0` | Grid-following command (event target) |
+| Mode transition | `res_mode_slew_rate` | `2.0` | Slew rate of the mode weights, pu/s |
 | Current limiter | `res_lim_imax` | `1.5556` | Peak current limit |
 
 The mode transition also keeps five internal values that evolve during the simulation: the weights `res_tr_kg` and `res_tr_kl`, which follow the two commands at the slew rate, and `res_tr_dth`, `res_tr_idh`, `res_tr_iqh`, which make the transfer bumpless. Events go on the commands, not on these.
@@ -139,8 +139,8 @@ Nine blocks. Device type of the complete model: Load.
 | `GFM RMS electrical plant` | In the cases | `gfl_vm`, `gfl_va`, `gfl_lag_th`, `gfl_lag_w`, `gfl_cc_ed`, `gfl_cc_eq`, `i_dc_load_command_dc` | `gfl_p`, `gfl_q`, `gfl_vdc`, `gfl_pc`, `gfl_md`, `gfl_mq`, `gfl_mvm`, `gfl_mva`, `gfl_igd`, `gfl_igq`, `gfl_icd`, `gfl_icq`, `gfl_th0`, `gfl_ed0`, `gfl_eq0` | `gfl_id`, `gfl_iq`, `gfl_vdc` |
 | `GFM RMS DC-load control` | In the cases | `gfl_vdc` | `i_dc_load_command_dc`, `P_system_dc` | — |
 | `RMS PLL` (load terminal) | `RMS_PLL_block.vgblock` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
-| `RMS PLL` (external grid) | `RMS_PLL_block.vgblock` | `pll_vm`, `pll_va` | `pll_th`, `pll_w` | `pll_th`, `pll_xi` |
-| `GFM RMS synchronizer` | In the cases | `grid_pll_th`, `gfl_pll_th`, `grid_pll_w`, `gfl_pll_w` | `breaker_closed_sy`, `frequency_adjustment_sy` | — |
+| `RMS PLL` (external grid) | `RMS_PLL_block.vgblock` | `pll_vm`, `pll_va` | `pll_th_grid`, `pll_w_grid` (renamed after placing the block) | `pll_th_grid`, `pll_xi` |
+| `GFM RMS synchronizer` | In the cases | `pll_th_grid`, `pll_th`, `pll_w_grid`, `pll_w` | `breaker_closed_sy`, `frequency_adjustment_sy` | — |
 | `GFM RMS LAGFM controller` | In the cases | `gfl_vdc`, `gfl_pc`, `i_dc_load_command_dc`, `frequency_adjustment_sy`, `gfl_pll_w`, `gfl_th0` | `gfl_lag_th`, `gfl_lag_w` | `gfl_lag_th` |
 | `GFM RMS virtual admittance` | In the cases | `gfl_md`, `gfl_mq` | `gfl_va_idr`, `gfl_va_iqr` | `gfl_va_idr`, `gfl_va_iqr` |
 | `GFM RMS current limiter` | In the cases | `gfl_va_idr`, `gfl_va_iqr` | `gfl_lim_idl`, `gfl_lim_iql` | — |
@@ -155,7 +155,7 @@ Nine blocks. Device type of the complete model: Load.
 | Electrical plant | `gfl_c` | `0.02` | DC-link capacitance |
 | Electrical plant | `gfl_ini_vdr`, `gfl_ini_vqr` | `1.4142`, `0` | Copy of the virtual-admittance voltage reference, used for initialization |
 | Electrical plant | `gfl_ini_r`, `gfl_ini_x` | `0.04`, `0.40` | Copy of the virtual impedance, used for initialization |
-| DC-load control | `power_command_dc` | `0.2` | Demand command of the device (event target) |
+| DC-load control | `load_power_setpoint` | `0.2` | Demand command of the device (event target) |
 | DC-load control | `power_minimum_dc`, `power_maximum_dc` | `0.1`, `1.05` | Limits of the demand |
 | DC-load control | `power_ramp_rate_dc` | `0.6667` | Demand ramp rate, pu/s |
 | DC-load control | `device_to_system_power_scale_dc` | `0.5` | Device base to system base |
@@ -179,7 +179,7 @@ Nine blocks. Device type of the complete model: Load.
 | Current controller | `gfl_cc_ffd`, `gfl_cc_ffq` | `1.4142`, `0` | Voltage feed-forward |
 | Current controller | `gfl_cc_pie`, `gfl_cc_oute` | `1.0`, `1.0` | PI enable and output enable |
 
-The demand command `power_command_dc = 0.2` is in the base of the device; with the scale `0.5` it is `0.1 pu` of the system, the initial demand. The event value `1.0` therefore asks for `0.5 pu` of the system.
+The demand command `load_power_setpoint = 0.2` is in the base of the device; with the scale `0.5` it is `0.1 pu` of the system, the initial demand. The event value `1.0` therefore asks for `0.5 pu` of the system.
 
 If `gfl_va_vdr`, `gfl_va_vqr`, `gfl_va_r` or `gfl_va_x` is edited, edit the copy in the plant as well.
 
@@ -224,10 +224,10 @@ Synchronisation chain:
 
 | From | To | Meaning |
 |---|---|---|
-| external-grid `RMS PLL.pll_th` | `GFM RMS synchronizer.grid_pll_th` | External-grid angle |
-| external-grid `RMS PLL.pll_w` | `GFM RMS synchronizer.grid_pll_w` | External-grid angular frequency |
-| load-terminal `RMS PLL.pll_th` | `GFM RMS synchronizer.gfl_pll_th` | Load-terminal angle |
-| load-terminal `RMS PLL.pll_w` | `GFM RMS synchronizer.gfl_pll_w` | Load-terminal angular frequency |
+| external-grid `RMS PLL.pll_th_grid` | `GFM RMS synchronizer.pll_th_grid` | External-grid angle |
+| external-grid `RMS PLL.pll_w_grid` | `GFM RMS synchronizer.pll_w_grid` | External-grid angular frequency |
+| load-terminal `RMS PLL.pll_th` | `GFM RMS synchronizer.pll_th` | Load-terminal angle |
+| load-terminal `RMS PLL.pll_w` | `GFM RMS synchronizer.pll_w` | Load-terminal angular frequency |
 
 The three tables add up to 29 connections. Five outputs are diagnostics and stay unconnected:
 

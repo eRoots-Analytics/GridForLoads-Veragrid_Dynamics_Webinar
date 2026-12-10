@@ -359,7 +359,7 @@ def main() -> int:
     # Steady state between the RES handover (2.0 s) and the resistor step
     # (3.0 s): the load forms the island and the RES follows it.
     small_signal_assessment_time: float = 2.95
-    # Step 12 of the practical session: the proportional gain of the RES PLL
+    # Step 10 of the practical session: the proportional gain of the RES PLL
     # is stepped down after the handover, which makes the 10 Hz mode unstable.
     run_mode_excitation_study: bool = True
     excitation_time: float = 2.6
