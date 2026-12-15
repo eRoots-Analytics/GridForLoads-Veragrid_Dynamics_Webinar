@@ -619,7 +619,8 @@ The small-signal study linearizes the assembled model around an operating point 
    | **Modes** | One row per mode: the eigenvalue, its frequency and its damping ratio | Find the modes with the smallest damping or a positive real part |
    | **Participation Factors** | One row per state and one column per mode | Go down the column of a mode to see which states own it |
    | **S-Domain Plot** | The eigenvalues in the complex plane | See at a glance whether anything is close to, or beyond, the imaginary axis |
-   | **State Matrix**, **Right Eigenvectors** | The linearized model itself | Further analysis outside VeraGrid |
+   | **Right Eigenvectors** | The mode shapes: one arrow per state for each mode | Read the phase shift between two states in a mode (Section 15.4) |
+   | **State Matrix** | The linearized model itself | Further analysis outside VeraGrid |
 
    Start with **Modes**, note the number of the mode with the smallest damping, and then read its column in **Participation Factors**.
 
@@ -722,27 +723,9 @@ What changes with respect to `2.95 s`:
 
 ## 15. Step 10 — Excite the mode with an event
 
-The small-signal study says which mode is the weakest and which states own it. The participation factors of mode 10 point at the PLL of the RES (`pll_th4` 0.25, `pll_xi5` 0.24), so its proportional gain `pll_kp` is the natural parameter to try.
+The small-signal study says which mode is the weakest and which states own it. The participation factors of mode 10 point at the PLL of the RES (`pll_th4` 0.25, `pll_xi5` 0.24), so we change its proportional gain: `pll_kp` goes from `141.4` to `15`.
 
-### 15.1. What the small-signal study predicts
-
-
-The same study, repeated at `2.95 s` with other values of `pll_kp` of the RES:
-
-| `pll_kp` | Eigenvalue (1/s, rad/s) | Frequency | Damping ratio | |
-|---:|---|---:|---:|---|
-| `141.4` (design) | `-14.8 ± j64.6` | `10.3 Hz` | `0.22` | Stable |
-| `100` | `-8.6 ± j66.8` | `10.6 Hz` | `0.13` | Stable |
-| `70` | `-3.8 ± j67.9` | `10.8 Hz` | `0.06` | Stable, long ringing |
-| `50` | `-0.5 ± j68.4` | `10.9 Hz` | `0.01` | At the limit |
-| `35` | `+2.0 ± j68.7` | `10.9 Hz` | `-0.03` | **Unstable** |
-| `15` | `+5.4 ± j68.8` | `10.9 Hz` | `-0.08` | **Unstable** |
-
-Only this pair moves. Modes 13–14 stay at `-21 ± j20`, and the two measuring PLLs do not change, because the event touches only the PLL of the RES. With `pll_kp = 15` the prediction is an oscillation at about `10.9 Hz` that grows with `e^(5.4 t)`: it doubles every `0.13 s`.
-
-The other parameters of the weak mode behave as expected: a larger `pll_ki` raises its frequency (`15.5 Hz` with `30000`) and leaves its damping near `0.22`. Gains of the load (`gfl_lag_kp`, `k_p_dc`) move it only slightly, which agrees with their small participation.
-
-### 15.2. A second events group
+### 15.1. A second events group
 
 The experiment gets its own events group, so that the reference sequence stays untouched. It only needs the events that bring the system to the operating point of Step 9, plus the change of gain:
 
@@ -766,9 +749,9 @@ The experiment gets its own events group, so that the reference sequence stays u
 
 At `2.6 s` the handover has finished and the RES follows the island, so the gain changes at a quiet moment. A change of gain is not a disturbance: it does not move the operating point. What it changes is how the system answers to whatever small imbalance is left.
 
-The small-signal study uses the first ticked group. Run it again with `mode_excitation` ticked and the assessment time still at `2.95 s`: modes 10–11 are now at `+5.44 ± j68.74`, on the right of the imaginary axis.
+The small-signal study uses the first ticked group. Run it again with `mode_excitation` ticked and the assessment time still at `2.95 s`: the pair is now at `+5.44 ± j68.74`, on the right of the imaginary axis. It also changes number: it is now modes 8–9, so look for it by its frequency, `10.94 Hz`.
 
-### 15.3. What the simulation shows
+### 15.2. What the simulation shows
 
 ![The three frequencies of the island with the mode_excitation group](pics/w_plot_after_mode_excitation.png)
 
@@ -777,12 +760,12 @@ Up to `2.6 s` the response is the one of Step 8: the demand ramp of the load, th
 ![Zoom of the oscillation between 2.94 s and 3.42 s](pics/w_plot_zoom_to_see_freq_oscillations.png)
 
 - **The frequency is the one the study named.** Five periods fit in `0.455 s`: `11.0 Hz`, for a prediction of `10.9 Hz`.
-- **It appears where the participation factors said.** The oscillation is large in `pll_w` and `res_tr_w`, the frequency measured by the PLL of the RES (in grid-following mode the two signals are the same, so one curve hides the other). It is about five times smaller in `gfl_lag_w`, the frequency of the load, which is dragged along.
+- **It appears where the participation factors said.** The oscillation is large in `pll_w` and `res_tr_w`, the frequency measured by the PLL of the RES (in grid-following mode the two signals are the same, so one curve hides the other). It is about six times smaller in `gfl_lag_w`, the frequency of the load, which is dragged along.
 - **Nothing was disturbed.** No load was connected and no setpoint was changed after `2.6 s`: the small residue of the handover is enough to start it.
 
 But the plot shows an oscillation that slowly *decays*, and the study predicted one that *grows*. The reason is the time step.
 
-### 15.4. Why the time step matters here
+### 15.3. Why the time step matters here
 
 The implicit Euler method damps every oscillation a little. For a mode of angular frequency `ω` and a step `h`, it adds about `-ω² h / 2` to the real part:
 
@@ -794,21 +777,30 @@ The implicit Euler method damps every oscillation a little. For a mode of angula
 
 The small-signal study has no time step, so it gives the real part of the model itself. **When a time-domain simulation and a small-signal study disagree about a lightly damped mode, check the time step before doubting either of them.** A step that is fine for the reference sequence, whose weakest mode has a real part of `-14.8`, is too coarse to judge a mode near the stability limit.
 
-Set the **Time step** to `0.001 s` in **Settings → RMS Dynamics** and run again:
+To see the oscillation grow, set the **Time step** to `0.001 s` in **Settings → RMS Dynamics** and run again.
 
-![Frequency measured by the PLL of the RES with the two time steps](pics/pll_mode_excitation.png)
+### 15.4. Check the mode shape against the simulation
 
-*Figure 3. Frequency measured by the PLL of the RES with the `mode_excitation` group, computed with the two time steps.*
+The participation factors say which states own the mode. The **mode shape**, the right eigenvector, adds how those states move with respect to each other: the angle between two arrows is the phase shift between the two states when the mode oscillates. The simulation can confirm it.
 
-| | Small-signal prediction | `0.0025 s` step | `0.001 s` step |
-|---|---|---|---|
-| Frequency of the oscillation | `10.9 Hz` | `11.0 Hz` | `11.0 Hz` |
-| Growth rate | `+5.4 1/s` | `-0.5 1/s` | `+3.4 1/s` |
-| Outcome | Unstable | Decays from `±0.0025 Hz` | Grows to about `±0.57 Hz` by `4.5 s`, then stays there |
+1. Keep `mode_excitation` ticked and the assessment time at `2.95`, and run the small-signal study. The gain must already be `15`: changing it changes the state matrix, and with it the mode and its shape.
+2. In **Results → RMS Small Signal stability → Right Eigenvectors**, plot the mode at `10.94 Hz` (mode 8) and keep only `pll_th4`, the angle of the PLL of the RES, and `gfl_lag_th6`, the angle of the load. The picture is zoomed near the origin and also shows `pll_xi5`, the integrator of the same PLL:
 
-- **The linear model predicts the growth, not the end.** With the `0.001 s` step the amplitude stops growing at about `±0.57 Hz` and the oscillation becomes sustained, at about `11.4 Hz`: the nonlinear parts of the model bound it. A linear analysis cannot see that.
-- **An island like this cannot be reconnected.** The synchroniser asks for phase and frequency differences within tolerance for `0.5 s`, and a frequency that swings by more than half a hertz never gives it that. One badly tuned gain in the grid-following converter is enough.
+   ![Mode shape of the 10.94 Hz mode near the origin: pll_th4 in pink, gfl_lag_th6 in yellow and pll_xi5 in red](pics/mode_shapes_mode_excitation.png)
 
+3. Read the angle from `gfl_lag_th6` (yellow, along the real axis) to `pll_th4` (pink). The two axes of the plot have different scales, so use their values and not the angle seen on the screen: the pink line leaves the picture at about `1.02e-3 + j2.68e-3`, and `atan(2.68 / 1.02) = 69°`. The RES is ahead.
+4. In the plot of the frequencies, zoom on a few periods. The peaks of `pll_w` come about `17.5 ms` before those of `gfl_lag_w`, and one period is `91 ms`: `17.5 / 91 × 360° = 69°`.
+
+| | Phase of the RES with respect to the load | Frequency |
+|---|---:|---:|
+| Mode shape with the design gain (`sim1`, mode 10) | `81°` | `10.29 Hz` |
+| Mode shape with `pll_kp = 15` (`mode_excitation`, mode 8) | **`69°`** | `10.94 Hz` |
+| Simulation, `pll_w` with respect to `gfl_lag_w` | **`69°`** | `10.98 Hz` |
+
+- **Angles in the mode shape, frequencies in the plot.** The states are the angles `pll_th` and `gfl_lag_th`, while the plot shows `pll_w` and `gfl_lag_w`. In both blocks the derivative of the angle is the frequency deviation, so both signals turn by the same amount and the phase shift between them does not change.
+- **Compare with the mode shape of the same gain.** The one of the design gain gives `81°`, which is the shape of the mode before the event.
+- **Read the direction of the arrows, not their length.** The lengths of different states are not drawn to a common scale. Which states dominate the mode is what the participation factors say.
+- **The time step does not matter here.** It changes how fast the oscillation grows or decays (Section 15.3), but not the phase shift: the simulation gives `69°` with both steps.
 
 ### 15.5. The other direction: add damping to the mode
 
@@ -881,7 +873,7 @@ Work on a copy of the completed case. Export the blocks of one converter as in S
 | The breaker closes immediately at 4 s | The close command is driven by an event instead of the synchroniser. No event should target the breaker |
 | The small-signal table at `2.95 s` looks like the one of Section 14.3 | The RES has not handed over: check its two events and that the events group is ticked; see also the note of Section 14.1 |
 | The small-signal study does not show the unstable pair of Step 10 | The study uses the first ticked group: untick `sim1` and tick `mode_excitation` |
-| The oscillation of Step 10 decays instead of growing | The time step is too large: use `0.001 s` (Section 15.4) |
+| The oscillation of Step 10 decays instead of growing | The time step is too large: use `0.001 s` (Section 15.3) |
 | The simulation is slow | The run time grows with the number of steps. A `0.0025 s` step is enough for the reference sequence |
 | Log lines *API-object initial value overrides the model-template fallback* | Information only: the `Line` model took its values from the static line |
 
