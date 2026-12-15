@@ -38,7 +38,7 @@ The consortium is formed by UPC (CITCEA), which coordinates the project, eRoots,
 | [Practical session](RMS_GFM_load_practical_session.md) | The step-by-step guide followed during the webinar |
 | [Dynamic Editor quick reference](docs/dynamic_editor_quick_reference.md) | Where each feature is, in one page |
 | [Block reference and wiring tables](docs/block_reference.md) | Ports, parameters and connections of every block of the case |
-| [Slides](SLIDES_GridForLoads_VeraGrid_dynamics.pdf) | The introductory presentation |
+| [Slides](GridForLoads%20VeraGrid%20dynamic%20webinar%20slides.pdf) | The introductory presentation |
 
 Complete VeraGrid documentation: [veragrid.readthedocs.io](https://veragrid.readthedocs.io/en/latest/)
 
@@ -48,6 +48,7 @@ Complete VeraGrid documentation: [veragrid.readthedocs.io](https://veragrid.read
 |---|---|
 | [system/](system) | The two VeraGrid cases: `RMS_GFMload_case.veragrid`, the starting point of the session, and `complete_RMS_GFMload_case.veragrid` |
 | [vgblocks/](vgblocks) | The two blocks imported during the session, as `.vgblock` archives |
+| [emt/](emt) | Optional: the island as an electromagnetic-transient (EMT) case, with reference results |
 | [scripting/](scripting) | An example for the VeraGrid **Scripting** tab: giving a device its model with Python |
 | [GFM_load_system_RMS.py](GFM_load_system_RMS.py) | The same studies run through the VeraGrid Python API |
 | [docs/](docs) | Reference pages |
@@ -110,4 +111,4 @@ The settings are at the top of its `main` function: simulated time, time step, a
 
 ## About the model
 
-The grid-forming-load system was created within Task T4.3 of the GridForLoads project, as the RMS reduction of a complete electromagnetic-transient model of the same project. It is intended for demonstrations and controller-level analysis; switching, transformer inrush and black start are outside its scope.
+The grid-forming-load system was created within Task T4.3 of the GridForLoads project, as the RMS reduction of a complete electromagnetic-transient model of the same project. It is intended for demonstrations and controller-level analysis; switching, transformer inrush and black start are outside its scope. A reduced EMT case of the same island is given in [emt/](emt) for those who want to try the EMT simulation.
